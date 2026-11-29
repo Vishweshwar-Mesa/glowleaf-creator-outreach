@@ -1,0 +1,39 @@
+import { z } from "zod";
+
+const num = (def: number) =>
+  z.preprocess((v) => (v === undefined || v === "" ? def : Number(v)), z.number().finite().nonnegative());
+
+const schema = z.object({
+  GEMINI_API_KEY: z.string().optional(),
+  RESEND_API_KEY: z.string().optional(),
+  RESEND_FROM: z.string().optional(),
+  SUPABASE_URL: z.string().optional(),
+  SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),
+  TICK_SECRET: z.string().optional(),
+  EMAIL_MODE: z.preprocess((v) => (v ? v : "sandbox"), z.enum(["sandbox", "live"])),
+  REMINDER_AFTER_MIN: num(40),
+  NO_RESPONSE_AFTER_MIN: num(80),
+  HARD_STOP_MIN: num(105),
+  DAILY_COST_ALERT_INR: num(1000),
+  DAILY_COST_KILL_INR: num(10000),
+});
+
+export type Config = z.infer<typeof schema>;
+
+export function getConfig(env: Record<string, string | undefined> = process.env): Config {
+  return schema.parse(env);
+}
+
+/** Capacity limits derived from the Resend free tier (100 emails/day, ~4-5 per creator). */
+export const LIMITS = {
+  WARN_INVITATIONS_PER_DAY: 20,
+  MAX_INVITATIONS_PER_DAY: 25,
+  DAILY_EMAIL_CEILING: 100,
+  /** Emails kept back for manager notices (summary, escalations) once creators hit the ceiling. */
+  MANAGER_EMAIL_RESERVE: 10,
+  RETRY_DELAYS_MS: [1000, 2000, 4000] as const,
+  CORRECTION_RATE_KILL: 0.2,
+  CORRECTION_MIN_SAMPLE: 5,
+  /** Business day boundary: IST. */
+  TZ_OFFSET_MIN: 330,
+} as const;

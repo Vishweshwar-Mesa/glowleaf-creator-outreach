@@ -4,8 +4,8 @@
 
 ## Session handoff
 - **Current state:** see the latest entry in `CHANGELOG.md`; this block is updated in the same commit.
-- **Last change:** project docs, agent rules and Next.js scaffold (step 1).
-- **Next step:** domain core (input parsing/validation, rules engine, labeler, outbox) with unit tests.
+- **Last change:** step 2, the domain core in `lib/` (rules engine, labelers, outbox gate, stores, services) with 70 passing unit tests.
+- **Next step:** step 3, the API routes (`app/api/*`) and the evals harness (`evals/`) run against the sandbox API.
 - **How to run (local, no keys needed):**
   ```bash
   npm install
