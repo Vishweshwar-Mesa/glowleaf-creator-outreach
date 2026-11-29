@@ -4,8 +4,8 @@
 
 ## Session handoff
 - **Current state:** see the latest entry in `CHANGELOG.md`; this block is updated in the same commit.
-- **Last change:** step 2, the domain core in `lib/` (rules engine, labelers, outbox gate, stores, services) with 70 passing unit tests.
-- **Next step:** step 3, the API routes (`app/api/*`) and the evals harness (`evals/`) run against the sandbox API.
+- **Last change:** step 3, the API routes plus the evals harness (22/22 pass locally).
+- **Next step:** step 4, the UI (dashboard table, invitation detail, cost page, light/dark), then deployment.
 - **How to run (local, no keys needed):**
   ```bash
   npm install

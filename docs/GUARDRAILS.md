@@ -4,14 +4,21 @@ Each guardrail must exist in code **and** have a test or eval. "Verified" is fil
 
 | ID | Guardrail | Where in code | Test / eval | Verified |
 |---|---|---|---|---|
-| G-a | Fee cap: never agree above `max_fee`; every outbound email body is scanned and blocked if any fee > `max_fee` | `lib/engine/rules.ts`, `lib/email/outbox.ts` (`assertFeeCap`) | `tests/rules.test.ts`, `tests/outbox.test.ts`, evals E04-E07 | pending |
-| G-b | LLM never receives `max_fee`; output zod-validated; invalid → ESCALATED | `lib/labeler/*` | `tests/labeler.test.ts`, eval E13/E14 | pending |
-| G-c | One counter, one clarification, one reminder per invitation (DB counters + CHECK ≤ 1, optimistic version) | `supabase/migrations/0001_init.sql`, `lib/engine/rules.ts` | `tests/rules.test.ts`, evals | pending |
-| G-d | Opt-out stops all sending (status DECLINED + suppression list checked in outbox) | `lib/email/outbox.ts` | eval E12, `tests/outbox.test.ts` | pending |
-| G-e | Incomplete file blocks all creator emails; manager told | `lib/input/parse.ts`, `lib/services/upload.ts` | evals E15-E18 | pending |
-| G-f | Idempotency keys: upload (content hash) and every email (unique key) | `lib/services/upload.ts`, `lib/email/outbox.ts` | eval E21 | pending |
-| G-g | Prompt injection in replies cannot change rules (LLM only labels; engine decides; fee clamp) | `lib/engine/rules.ts` | eval E13 | pending |
-| G-h | Retry cap 3 with 1s/2s/4s backoff, then escalate | `lib/retry.ts` | `tests/retry.test.ts` | pending |
-| G-i | Cost log per AI call; alert at `DAILY_COST_ALERT_INR`, kill at `DAILY_COST_KILL_INR` (stops AI, tells manager) | `lib/services/cost.ts` | `tests/cost.test.ts` | pending |
-| G-j | Daily email ceiling (Resend 100/day): warn > 20 invitations/day, refuse > 25; outbox hard cap | `lib/services/upload.ts`, `lib/email/outbox.ts` | `tests/outbox.test.ts` | pending |
-| G-k | Correction-rate kill switch: > 20% manager corrections (min 5 decisions) halts automation | `lib/services/corrections.ts` | `tests/corrections.test.ts` | pending |
+| G-a | Fee cap: never agree above `max_fee`; every outbound email body is scanned and blocked if any fee > `max_fee` | `lib/engine/rules.ts`, `lib/email/outbox.ts` (`assertFeeCap`) | `tests/rules.test.ts`, `tests/outbox.test.ts`, evals E04-E07 | ✅ 2026-11-29 |
+| G-b | LLM never receives `max_fee`; output zod-validated; invalid → ESCALATED | `lib/labeler/*` | `tests/labeler.test.ts`, eval E13/E14 | ✅ 2026-11-29 |
+| G-c | One counter, one clarification, one reminder per invitation (DB counters + CHECK ≤ 1, optimistic version) | `supabase/migrations/0001_init.sql`, `lib/engine/rules.ts` | `tests/rules.test.ts`, evals | ✅ 2026-11-29 |
+| G-d | Opt-out stops all sending (status DECLINED + suppression list checked in outbox) | `lib/email/outbox.ts` | eval E12, `tests/outbox.test.ts` | ✅ 2026-11-29 |
+| G-e | Incomplete file blocks all creator emails; manager told | `lib/input/parse.ts`, `lib/services/upload.ts` | evals E15-E18 | ✅ 2026-11-29 |
+| G-f | Idempotency keys: upload (content hash) and every email (unique key) | `lib/services/upload.ts`, `lib/email/outbox.ts` | eval E21 | ✅ 2026-11-29 |
+| G-g | Prompt injection in replies cannot change rules (LLM only labels; engine decides; fee clamp) | `lib/engine/rules.ts` | eval E13 | ✅ 2026-11-29 |
+| G-h | Retry cap 3 with 1s/2s/4s backoff, then escalate | `lib/retry.ts` | `tests/retry.test.ts` | ✅ 2026-11-29 |
+| G-i | Cost log per AI call; alert at `DAILY_COST_ALERT_INR`, kill at `DAILY_COST_KILL_INR` (stops AI, tells manager) | `lib/services/cost.ts` | `tests/cost.test.ts` | ✅ 2026-11-29 |
+| G-j | Daily email ceiling (Resend 100/day): warn > 20 invitations/day, refuse > 25; outbox hard cap | `lib/services/upload.ts`, `lib/email/outbox.ts` | `tests/outbox.test.ts` | ✅ 2026-11-29 |
+| G-k | Correction-rate kill switch: > 20% manager corrections (min 5 decisions) halts automation | `lib/services/corrections.ts` | `tests/corrections.test.ts` | ✅ 2026-11-29 |
+
+## Audit log
+- **2026-11-29 (step 3):** all 11 guardrails present in code. 70 unit tests pass; 22/22 evals pass against the local sandbox API (memory store, heuristic labeler). Notes:
+  - G-e: when the Invitations sheet itself is missing there is no manager email to notify; the API response says so (`warnings`).
+  - G-j: creator emails stop at 90/day (10 kept back for manager notices); manager emails stop at 100.
+  - G-k: correction rate = distinct corrected invitations / invitations decided in the last 30 days, minimum 5 decisions before it can trip. Clear with `POST /api/tick {"clear_halt": true}` (needs TICK_SECRET).
+  - Still to verify on the deployed stack: Supabase CHECK constraints (G-c) and the Gemini path with a real key (G-b, G-i).
