@@ -40,3 +40,12 @@ describe("rules engine", () => {
     }
   });
 });
+
+import { dayStartIso, istDate } from "@/lib/clock";
+describe("IST day helpers", () => {
+  it("istDate uses the IST calendar day", () => {
+    expect(istDate(new Date("2026-11-29T09:54:00Z"))).toBe("2026-11-29");
+    expect(istDate(new Date("2026-11-29T19:00:00Z"))).toBe("2026-11-30");
+  });
+  it("dayStartIso is IST midnight in UTC", () => expect(dayStartIso(new Date("2026-11-29T09:54:00Z"))).toBe("2026-11-28T18:30:00.000Z"));
+});

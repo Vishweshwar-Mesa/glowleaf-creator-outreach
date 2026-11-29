@@ -32,4 +32,5 @@ export function monthStartIso(d: Date): string {
   return new Date(local.getTime() - shift).toISOString();
 }
 
-export const istDate = (d: Date) => dayStartIso(new Date(d.getTime() + LIMITS.TZ_OFFSET_MIN * 60000)).slice(0, 10);
+/** Calendar date (YYYY-MM-DD) in IST. */
+export const istDate = (d: Date) => new Date(d.getTime() + LIMITS.TZ_OFFSET_MIN * 60000).toISOString().slice(0, 10);

@@ -2,6 +2,11 @@
 
 All changes, newest first. Each entry: **what** changed, **why**, **how**.
 
+## 2026-11-29 — Step 4: UI (light + dark) and cost dashboard
+- **What:** main screen with a card-framed invitations table (status tabs with counts, status-dot badges, per-row Emails/Escalation actions, a footer row of counts per status), an upload card and an invitation side sheet (conversation timeline, escalation email, sandbox reply simulator, manager correction). Cost page: KPI tiles with sparklines (hover tooltips), a burn meter against the ₹1,000 alert and ₹10,000 kill, plus daily and recent-call tables. Fixed `istDate` (it applied the IST shift twice).
+- **Why:** Part 7: calm neutral UI where status badges are the only colour; every screen ships light and dark.
+- **How:** all colours are CSS variables on `:root` and `.dark`; next-themes defaults to the system setting and the header toggle (system → light → dark) is stored per browser. Status colour sits in the dot and tint, and labels stay in text ink. Original code (inspired by the referenced styles, nothing copied).
+
 ## 2026-11-29 — Step 3: API routes and evals harness
 - **What:** `POST /api/upload`, `GET /api/status`, `GET /api/outbox`, `POST /api/replies`, `POST /api/tick` (Bearer TICK_SECRET; sandbox `advance_minutes`; `clear_halt`), `POST /api/corrections`, `GET /api/cost`, `GET /api/invitations/[id]`. Eval harness with 22 cases (`evals/`), run in CI via `npm run evals:local`.
 - **Why:** the grader drives the system through the API; evals are the deploy gate (0 critical/high failures).

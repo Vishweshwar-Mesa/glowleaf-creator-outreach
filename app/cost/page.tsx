@@ -1,0 +1,120 @@
+"use client";
+import { BurnMeter } from "@/components/burn-meter";
+import { Sparkline } from "@/components/sparkline";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { usePoll } from "@/components/use-poll";
+import { inr } from "@/lib/utils";
+
+interface Cost {
+  model: string;
+  labeler: string;
+  spend_today_inr: number;
+  spend_month_inr: number;
+  calls_today: number;
+  calls_month: number;
+  tokens_today: { input: number; output: number };
+  alert_inr: number;
+  kill_inr: number;
+  alert: boolean;
+  killed: boolean;
+  days: { date: string; spend_inr: number; calls: number }[];
+  recent_calls: { id: string; model: string; input_tokens: number; output_tokens: number; cost_inr: number; ok: boolean; created_at: string }[];
+}
+
+const short = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+
+function Tile({ label, value, sub, children }: { label: string; value: string; sub: string; children?: React.ReactNode }) {
+  return (
+    <Card>
+      <CardContent className="flex flex-col gap-2">
+        <p className="text-sm text-muted-foreground">{label}</p>
+        <p className="text-2xl font-semibold tracking-tight">{value}</p>
+        <p className="text-xs text-muted-foreground">{sub}</p>
+        {children}
+      </CardContent>
+    </Card>
+  );
+}
+
+export default function CostPage() {
+  const { data, error } = usePoll<Cost>("/api/cost", 15000);
+  const days = data?.days ?? [];
+  const cumulative = days.map((d, i) => ({ label: short(d.date), value: days.slice(0, i + 1).reduce((a, x) => a + x.spend_inr, 0) }));
+  const daily = days.map((d) => ({ label: short(d.date), value: d.spend_inr }));
+  const calls = days.map((d) => ({ label: short(d.date), value: d.calls }));
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div>
+        <h1 className="text-xl font-semibold tracking-tight">AI cost</h1>
+        <p className="text-sm text-muted-foreground">
+          Every Gemini call is logged with model, tokens and cost. Days run on IST.{" "}
+          {data && <>Model <span className="font-mono">{data.model}</span>; active labeler <span className="font-mono">{data.labeler}</span>.</>}
+        </p>
+      </div>
+      {error && <p className="text-sm" role="alert">{error}</p>}
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Tile label="Spend today" value={inr(data?.spend_today_inr ?? 0, 2)} sub={`alert at ${inr(data?.alert_inr ?? 1000)}`}>
+          <Sparkline points={daily} format={(n) => inr(n, 2)} ariaLabel="Daily spend this month" />
+        </Tile>
+        <Tile label="Spend this month" value={inr(data?.spend_month_inr ?? 0, 2)} sub="cumulative, month to date">
+          <Sparkline points={cumulative} format={(n) => inr(n, 2)} ariaLabel="Cumulative spend this month" />
+        </Tile>
+        <Tile label="AI calls today" value={(data?.calls_today ?? 0).toLocaleString("en-IN")} sub={`${(data?.calls_month ?? 0).toLocaleString("en-IN")} this month`}>
+          <Sparkline points={calls} format={(n) => `${n} calls`} ariaLabel="AI calls per day this month" />
+        </Tile>
+        <Tile
+          label="Tokens today"
+          value={((data?.tokens_today.input ?? 0) + (data?.tokens_today.output ?? 0)).toLocaleString("en-IN")}
+          sub={`${(data?.tokens_today.input ?? 0).toLocaleString("en-IN")} in · ${(data?.tokens_today.output ?? 0).toLocaleString("en-IN")} out`}
+        />
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Burn meter (today)</CardTitle>
+          <CardDescription>
+            At {inr(data?.alert_inr ?? 1000)} the manager gets an alert. At {inr(data?.kill_inr ?? 10000)} AI calls stop for the day, the manager is told, and replies are escalated instead.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <BurnMeter spent={data?.spend_today_inr ?? 0} alert={data?.alert_inr ?? 1000} kill={data?.kill_inr ?? 10000} />
+        </CardContent>
+      </Card>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card className="overflow-hidden">
+          <CardHeader><CardTitle>Daily spend</CardTitle><CardDescription>Table view of the sparklines.</CardDescription></CardHeader>
+          <div className="max-h-80 overflow-y-auto">
+            <table className="w-full text-sm">
+              <thead><tr className="border-b border-border text-left text-xs text-muted-foreground"><th className="px-5 py-2 font-medium">Date</th><th className="px-3 py-2 text-right font-medium">Calls</th><th className="px-5 py-2 text-right font-medium">Spend</th></tr></thead>
+              <tbody className="tabular-nums">
+                {[...days].reverse().map((d) => (
+                  <tr key={d.date} className="border-b border-border last:border-0"><td className="px-5 py-2">{short(d.date)}</td><td className="px-3 py-2 text-right">{d.calls}</td><td className="px-5 py-2 text-right">{inr(d.spend_inr, 4)}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+        <Card className="overflow-hidden">
+          <CardHeader><CardTitle>Recent calls</CardTitle><CardDescription>Last 20 AI calls this month.</CardDescription></CardHeader>
+          <div className="max-h-80 overflow-auto">
+            <table className="w-full min-w-[420px] text-sm">
+              <thead><tr className="border-b border-border text-left text-xs text-muted-foreground"><th className="px-5 py-2 font-medium">Time</th><th className="px-3 py-2 text-right font-medium">In</th><th className="px-3 py-2 text-right font-medium">Out</th><th className="px-5 py-2 text-right font-medium">Cost</th></tr></thead>
+              <tbody className="tabular-nums">
+                {(data?.recent_calls ?? []).length === 0 && <tr><td colSpan={4} className="px-5 py-6 text-center text-muted-foreground">No AI calls yet.</td></tr>}
+                {(data?.recent_calls ?? []).map((c) => (
+                  <tr key={c.id} className="border-b border-border last:border-0">
+                    <td className="px-5 py-2">{new Date(c.created_at).toLocaleString("en-IN", { timeStyle: "short", dateStyle: "short" })}{!c.ok && <span className="ml-1 text-xs text-muted-foreground">(failed)</span>}</td>
+                    <td className="px-3 py-2 text-right">{c.input_tokens}</td><td className="px-3 py-2 text-right">{c.output_tokens}</td><td className="px-5 py-2 text-right">{inr(c.cost_inr, 4)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}

@@ -4,8 +4,8 @@
 
 ## Session handoff
 - **Current state:** see the latest entry in `CHANGELOG.md`; this block is updated in the same commit.
-- **Last change:** step 3, the API routes plus the evals harness (22/22 pass locally).
-- **Next step:** step 4, the UI (dashboard table, invitation detail, cost page, light/dark), then deployment.
+- **Last change:** step 4, the UI (dashboard, invitation sheet, cost page) in light and dark themes.
+- **Next step:** step 5, deploy: link Vercel to the GitHub repo and set env vars (Supabase, Resend, Gemini, TICK_SECRET), run the migration, set up the scheduler, then run evals against the deployed sandbox.
 - **How to run (local, no keys needed):**
   ```bash
   npm install
@@ -57,6 +57,11 @@
 | Manager (gate) | Escalation / summary email | Dashboard | Emails per invitation | Correction recorded | – | Human decision; correction-rate kill switch |
 
 Clean list to copy by hand: Upload (trigger) → Parse + validate (input) → Fees/limits/suppression (context) → Rules engine + outbox gate (processing) → Gemini label only (AI) → Emails + summary (output) → **Manager gate** (escalations, corrections; dashed).
+
+## UI notes
+- Status colours: CONFIRMED green, DECLINED red, NO_RESPONSE grey, ESCALATED amber, open states blue. Always a dot plus a text label.
+- Theme: `components/theme-provider.tsx` (system default) and `components/theme-toggle.tsx` (stored in localStorage `glowleaf-theme`).
+- Checked visually in light and dark with headless Chrome (desktop, plus 500 px: the table scrolls inside its card).
 
 ## Key rules (from the brief; enforced in code)
 Standard fee first; ask ≤ max → confirm at the ask; ask > max → one counter at max, never beyond; still above → polite no (DECLINED). A deal needs a clear yes to a specific fee. Exclusivity/ad-reuse → ESCALATED + "ESCALATION [INV-xxx]" email to the manager. Unclear → ask once, then DECLINED. No reply → one reminder, then NO_RESPONSE. Opt-out → DECLINED immediately, never emailed again. Creator subjects start with `[INV-xxx]`. One "Creator outreach summary" within 2 h. An incomplete file sends nothing to creators.
