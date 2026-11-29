@@ -2,6 +2,11 @@
 
 All changes, newest first. Each entry: **what** changed, **why**, **how**.
 
+## 2026-11-29 — Step 5: first production deploy (waiting on keys)
+- **What:** Vercel project `glowleaf-creator-outreach` (production alias https://glowleaf-creator-outreach-ten.vercel.app). Env vars set in Vercel: EMAIL_MODE=sandbox, timers 40/80/105, cost thresholds 1000/10000, and a generated TICK_SECRET. `/api/status` now reports the build commit (`VERCEL_GIT_COMMIT_SHA`, or `APP_COMMIT_SHA` passed as `--build-env` on CLI deploys). Added `.github/workflows/tick.yml`, a best-effort 5-minute scheduler that skips until the repo secrets `APP_URL` and `TICK_SECRET` exist.
+- **Why:** Part 3 asks for deploy from GitHub to Vercel. `vercel git connect` failed because the Vercel GitHub App is not installed for the account, so this deploy came from the CLI on a clean tree at the pushed HEAD (same code as the repo).
+- **How:** `vercel link`, `vercel env add`, `vercel deploy --prod --build-env APP_COMMIT_SHA=$(git rev-parse HEAD)`. Until SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are set, the API returns 503 by design (ADR 0002).
+
 ## 2026-11-29 — Step 4: UI (light + dark) and cost dashboard
 - **What:** main screen with a card-framed invitations table (status tabs with counts, status-dot badges, per-row Emails/Escalation actions, a footer row of counts per status), an upload card and an invitation side sheet (conversation timeline, escalation email, sandbox reply simulator, manager correction). Cost page: KPI tiles with sparklines (hover tooltips), a burn meter against the ₹1,000 alert and ₹10,000 kill, plus daily and recent-call tables. Fixed `istDate` (it applied the IST shift twice).
 - **Why:** Part 7: calm neutral UI where status badges are the only colour; every screen ships light and dark.

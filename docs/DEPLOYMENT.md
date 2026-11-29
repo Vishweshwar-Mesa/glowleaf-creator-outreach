@@ -1,5 +1,9 @@
 # Deployment
 
+**Production:** https://glowleaf-creator-outreach-ten.vercel.app (Vercel project `vishu-mesa/glowleaf-creator-outreach`).
+If the Git integration is not connected yet, deploy a clean, pushed HEAD with:
+`vercel deploy --prod --build-env APP_COMMIT_SHA=$(git rev-parse HEAD)`
+
 ## 1. Supabase
 1. Create a project (region close to Mumbai, e.g. `ap-south-1`).
 2. SQL editor → run `supabase/migrations/0001_init.sql`.
