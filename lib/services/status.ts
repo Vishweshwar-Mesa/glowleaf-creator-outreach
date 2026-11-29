@@ -24,7 +24,7 @@ export async function buildStatus(store: Store) {
     email_mode: cfg.EMAIL_MODE,
     labeler: cost.labeler,
     model: cost.model,
-    commit: process.env.VERCEL_GIT_COMMIT_SHA ?? null,
+    commit: process.env.VERCEL_GIT_COMMIT_SHA || process.env.APP_COMMIT_SHA || null,
     now: now.toISOString(),
     timers_min: { reminder: cfg.REMINDER_AFTER_MIN, no_response: cfg.NO_RESPONSE_AFTER_MIN, hard_stop: cfg.HARD_STOP_MIN },
     halted,
