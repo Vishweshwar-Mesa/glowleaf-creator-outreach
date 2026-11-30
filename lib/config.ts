@@ -5,6 +5,7 @@ const num = (def: number) =>
 
 const schema = z.object({
   GEMINI_API_KEY: z.string().optional(),
+  OPENROUTER_API_KEY: z.string().optional(),
   RESEND_API_KEY: z.string().optional(),
   RESEND_FROM: z.string().optional(),
   SUPABASE_URL: z.string().optional(),

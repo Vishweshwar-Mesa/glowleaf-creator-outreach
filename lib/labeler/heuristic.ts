@@ -26,7 +26,7 @@ const DECLINE =
   /\b(?:no\s+thanks|no,?\s+thank|not\s+interested|i(?:'ll|\s+will)\s+pass|have\s+to\s+pass|(?:i|we)\s+decline|declin(?:e|ing)\s+(?:this|the)|not\s+for\s+me|can'?t\s+(?:do|make|take)|cannot\s+(?:do|make|take)|won'?t\s+be\s+able|not\s+available|unavailable|not\s+possible)\b/i;
 const MORE_MONEY = /\b(?:more|higher|increase|better\s+(?:rate|fee|offer)|raise|bump|negotiat\w*|my\s+(?:rate|fee)|charge|quote)\b/i;
 
-/** Offline labeler used when no GEMINI_API_KEY is set (local dev, CI evals). */
+/** Offline labeler used when neither GEMINI_API_KEY nor OPENROUTER_API_KEY is set (local dev, CI evals). */
 export function heuristicLabel(text: string): Label {
   const fee = extractFee(text);
   const base = { out_of_brief: false, out_of_brief_topic: null } as const;

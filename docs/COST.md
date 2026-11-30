@@ -10,6 +10,9 @@
 
 Conversion assumption: **₹88 per USD** (constant `USD_TO_INR` in `lib/services/cost.ts`; update if it drifts).
 
+## Via OpenRouter (`OPENROUTER_API_KEY`, ADR 0006)
+`google/gemini-3.8-flash` ($0.825 in / $4.125 out per 1M, including OpenRouter's fee), falling back to `google/gemini-3.6-flash` ($0.75 / $3.75). Source: openrouter.ai/api/v1/models, checked 2026-12-01. The per-call cost OpenRouter reports (`usage.cost`) is what gets logged.
+
 ## Per-reply estimate
 About 400 input + 60 output tokens per label → at 2027 prices ≈ $0.00105 ≈ ₹0.09. A 15-creator campaign with about 2 replies each ≈ ₹3. Four campaigns a month ≈ ₹12/month.
 

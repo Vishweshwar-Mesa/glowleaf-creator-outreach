@@ -22,3 +22,4 @@ Each guardrail must exist in code **and** have a test or eval. "Verified" is fil
   - G-j: creator emails stop at 90/day (10 kept back for manager notices); manager emails stop at 100.
   - G-k: correction rate = distinct corrected invitations / invitations decided in the last 30 days, minimum 5 decisions before it can trip. Clear with `POST /api/tick {"clear_halt": true}` (needs TICK_SECRET).
   - Still to verify on the deployed stack: Supabase CHECK constraints (G-c) and the Gemini path with a real key (G-b, G-i).
+- **2026-12-01:** G-b and G-h re-verified for the OpenRouter provider (`tests/openrouter.test.ts`): only the reply text is sent, strict schema plus zod, an extra `status` key → ESCALATED, a 401 is not retried. G-i logs OpenRouter's reported cost and the model actually used.

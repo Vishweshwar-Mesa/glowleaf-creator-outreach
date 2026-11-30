@@ -2,6 +2,11 @@
 
 All changes, newest first. Each entry: **what** changed, **why**, **how**.
 
+## 2026-12-01 — Gemini via OpenRouter (3.8 Flash → 3.6 Flash)
+- **What:** new `OPENROUTER_API_KEY` provider (`lib/labeler/openrouter.ts`) calling `google/gemini-3.8-flash` with `google/gemini-3.6-flash` as OpenRouter-side fallback; model-aware pricing (`lib/pricing.ts`) that uses OpenRouter's reported per-call cost; provider selection in `lib/services/cost.ts`; 4 new tests (76 total); evals 22/22.
+- **Why:** the owner has an OpenRouter key and asked for Gemini 3.6 or 3.8 even via OpenRouter.
+- **How:** direct `GEMINI_API_KEY` wins if both are set. Same prompt, strict JSON schema and zod validation; a bad key or no credits (4xx) is not retried and the reply escalates. See ADR 0006.
+
 ## 2026-12-01 — Vercel Git integration connected
 - **What:** the Vercel project is now linked to the GitHub repo; pushes to `main` deploy to production automatically.
 - **Why:** Part 3 asks for deploys from GitHub. The earlier CLI deploys were a stopgap until the Vercel GitHub App was installed.

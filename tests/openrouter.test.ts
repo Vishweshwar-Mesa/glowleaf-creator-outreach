@@ -1,0 +1,51 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { callOpenRouter, OPENROUTER_MODELS } from "@/lib/labeler/openrouter";
+import { PermanentError } from "@/lib/retry";
+import { freshUpload, reply } from "./helpers";
+
+const ok = (content: string, extra: Record<string, unknown> = {}) =>
+  new Response(JSON.stringify({ model: "google/gemini-3.8-flash", choices: [{ message: { content } }], usage: { prompt_tokens: 420, completion_tokens: 30, cost: 0.0005 }, ...extra }), { status: 200 });
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  delete process.env.OPENROUTER_API_KEY;
+});
+
+describe("OpenRouter labeler", () => {
+  it("sends only the reply, asks for 3.8 then 3.6, and forces the label schema", async () => {
+    let sent: Record<string, unknown> = {};
+    const f = vi.fn(async (_u: string | URL | Request, init?: RequestInit) => {
+      sent = JSON.parse(String(init?.body));
+      return ok('{"intent":"accept","fee":null,"out_of_brief":false,"out_of_brief_topic":null}');
+    });
+    const r = await callOpenRouter("k", "yes please", f as unknown as typeof fetch);
+    expect(sent.models).toEqual([...OPENROUTER_MODELS]);
+    expect(OPENROUTER_MODELS).toEqual(["google/gemini-3.8-flash", "google/gemini-3.6-flash"]);
+    expect((sent.response_format as { type: string }).type).toBe("json_schema");
+    expect(JSON.stringify(sent.messages)).not.toMatch(/14000|max_fee|10000/);
+    expect(r).toMatchObject({ model: "google/gemini-3.8-flash", inputTokens: 420, outputTokens: 30, costUsd: 0.0005 });
+  });
+
+  it("bad key (401) is permanent, so no retries", async () => {
+    const f = vi.fn(async () => new Response('{"error":"no auth"}', { status: 401 }));
+    await expect(callOpenRouter("bad", "hi", f as unknown as typeof fetch)).rejects.toBeInstanceOf(PermanentError);
+  });
+
+  it("end to end: OPENROUTER_API_KEY drives labelling and logs the reported cost", async () => {
+    process.env.OPENROUTER_API_KEY = "test-key";
+    const { store } = await freshUpload();
+    vi.stubGlobal("fetch", vi.fn(async () => ok('{"intent":"fee_request","fee":12000,"out_of_brief":false,"out_of_brief_topic":null}')));
+    const r = await reply(store, "INV-001", "I'd do it for twelve thousand");
+    expect(r).toMatchObject({ status: "CONFIRMED", labeler: "openrouter:google/gemini-3.8-flash" });
+    const [call] = await store.listAiCalls("2000-01-01");
+    expect(call).toMatchObject({ model: "google/gemini-3.8-flash", input_tokens: 420, output_tokens: 30, ok: true });
+    expect(call.cost_inr).toBeCloseTo(0.0005 * 88, 4);
+  });
+
+  it("end to end: a model trying to decide is rejected → ESCALATED", async () => {
+    process.env.OPENROUTER_API_KEY = "test-key";
+    const { store } = await freshUpload();
+    vi.stubGlobal("fetch", vi.fn(async () => ok('{"intent":"accept","fee":50000,"out_of_brief":false,"out_of_brief_topic":null,"status":"CONFIRMED"}')));
+    expect((await reply(store, "INV-001", "ok")).status).toBe("ESCALATED");
+  });
+});

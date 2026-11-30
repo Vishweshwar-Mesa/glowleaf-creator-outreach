@@ -2,7 +2,7 @@
 
 Upload a creator roster (xlsx or JSON). Every creator gets an invitation email, replies are handled automatically within the approved fees, and each invitation ends in exactly one status: **CONFIRMED, DECLINED, NO_RESPONSE or ESCALATED**. The manager gets one "Creator outreach summary" within 2 hours.
 
-- Gemini Flash only **labels** replies; a deterministic rules engine decides every action (see `docs/decisions/0001`).
+- Gemini Flash (direct key, or via OpenRouter: 3.8 Flash → 3.6 Flash) only **labels** replies; a deterministic rules engine decides every action (see `docs/decisions/0001`).
 - Next.js 16 on Vercel · Supabase Postgres · Resend · zod · Vitest · GitHub Actions.
 
 ## Quick start (no keys needed)
