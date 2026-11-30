@@ -2,6 +2,11 @@
 
 All changes, newest first. Each entry: **what** changed, **why**, **how**.
 
+## 2026-12-01 — Supabase provisioned and connected
+- **What:** Supabase database `glowleaf-outreach`, created through the Vercel Marketplace integration and connected to the Vercel project (it injects SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, POSTGRES_* and others into all environments). Applied `supabase/migrations/0001_init.sql`: 9 tables, RLS on, plus the CHECK constraints for counters ≤ 1 (G-c) and fees ≤ max_fee (G-a).
+- **Why:** production needs durable storage; until now the API returned 503 by design.
+- **How:** `vercel integration add supabase --name glowleaf-outreach`; the migration ran over the non-pooled Postgres URL from a scratch script outside the repo (no credentials in git). The browser never gets Supabase keys: all access is server-side with the service role, and the anon key can read nothing because RLS has no policies.
+
 ## 2026-12-01 — Gemini via OpenRouter (3.8 Flash → 3.6 Flash)
 - **What:** new `OPENROUTER_API_KEY` provider (`lib/labeler/openrouter.ts`) calling `google/gemini-3.8-flash` with `google/gemini-3.6-flash` as OpenRouter-side fallback; model-aware pricing (`lib/pricing.ts`) that uses OpenRouter's reported per-call cost; provider selection in `lib/services/cost.ts`; 4 new tests (76 total); evals 22/22.
 - **Why:** the owner has an OpenRouter key and asked for Gemini 3.6 or 3.8 even via OpenRouter.

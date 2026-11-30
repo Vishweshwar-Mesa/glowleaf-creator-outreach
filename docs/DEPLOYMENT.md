@@ -5,6 +5,7 @@ Git integration is connected (2026-12-01): every push to `main` deploys to produ
 `vercel deploy --prod --build-env APP_COMMIT_SHA=$(git rev-parse HEAD)`
 
 ## 1. Supabase
+**Done (2026-12-01):** provisioned as `glowleaf-outreach` via the Vercel Marketplace (`vercel integration add supabase`), which sets the env vars automatically; migration applied. Manual route for a fresh setup:
 1. Create a project (region close to Mumbai, e.g. `ap-south-1`).
 2. SQL editor → run `supabase/migrations/0001_init.sql`.
 3. Project settings → API: copy the **Project URL** (`SUPABASE_URL`) and the **service_role** key (`SUPABASE_SERVICE_ROLE_KEY`). The service key is used only server-side.
