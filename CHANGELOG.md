@@ -2,6 +2,11 @@
 
 All changes, newest first. Each entry: **what** changed, **why**, **how**.
 
+## 2026-12-01 — Vercel Git integration connected
+- **What:** the Vercel project is now linked to the GitHub repo; pushes to `main` deploy to production automatically.
+- **Why:** Part 3 asks for deploys from GitHub. The earlier CLI deploys were a stopgap until the Vercel GitHub App was installed.
+- **How:** connected by the owner in Vercel. This commit is the first push-triggered deploy; `/api/status` → `commit` (from `VERCEL_GIT_COMMIT_SHA`) and the Vercel deployment meta should equal HEAD.
+
 ## 2026-11-29 — Step 5: first production deploy (waiting on keys)
 - **What:** Vercel project `glowleaf-creator-outreach` (production alias https://glowleaf-creator-outreach-ten.vercel.app). Env vars set in Vercel: EMAIL_MODE=sandbox, timers 40/80/105, cost thresholds 1000/10000, and a generated TICK_SECRET. `/api/status` now reports the build commit (`VERCEL_GIT_COMMIT_SHA`, or `APP_COMMIT_SHA` passed as `--build-env` on CLI deploys). Added `.github/workflows/tick.yml`, a best-effort 5-minute scheduler that skips until the repo secrets `APP_URL` and `TICK_SECRET` exist.
 - **Why:** Part 3 asks for deploy from GitHub to Vercel. `vercel git connect` failed because the Vercel GitHub App is not installed for the account, so this deploy came from the CLI on a clean tree at the pushed HEAD (same code as the repo).

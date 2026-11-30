@@ -4,8 +4,8 @@
 
 ## Session handoff
 - **Current state:** see the latest entry in `CHANGELOG.md`; this block is updated in the same commit.
-- **Last change:** step 5, first production deploy at https://glowleaf-creator-outreach-ten.vercel.app (UI live; the API returns 503 until Supabase keys are set).
-- **Next step (blocked on the owner):** (1) create the Supabase project, run `supabase/migrations/0001_init.sql`, and set SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY in Vercel; (2) set GEMINI_API_KEY, RESEND_API_KEY, RESEND_FROM; (3) install the Vercel GitHub App and connect the repo (Vercel → Project → Settings → Git) so pushes auto-deploy; (4) redeploy, then run `BASE_URL=https://glowleaf-creator-outreach-ten.vercel.app TICK_SECRET=<from .env.local> npm run evals`; (5) set up the pg_cron tick (docs/DEPLOYMENT.md) and the GitHub repo secrets APP_URL/TICK_SECRET.
+- **Last change:** Vercel Git integration connected (2026-12-01); pushes to `main` now auto-deploy to https://glowleaf-creator-outreach-ten.vercel.app.
+- **Next step (blocked on the owner):** (1) create the Supabase project, run `supabase/migrations/0001_init.sql`, and set SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY in Vercel; (2) set GEMINI_API_KEY, RESEND_API_KEY, RESEND_FROM; (4) redeploy, then run `BASE_URL=https://glowleaf-creator-outreach-ten.vercel.app TICK_SECRET=<from .env.local> npm run evals`; (5) set up the pg_cron tick (docs/DEPLOYMENT.md) and the GitHub repo secrets APP_URL/TICK_SECRET.
 - **Deploy facts:** Vercel team `vishu-mesa`, project `glowleaf-creator-outreach`. The local `.env.local` (gitignored) holds TICK_SECRET for evals. Deployment protection covers per-deployment URLs; the production alias is public.
 - **How to run (local, no keys needed):**
   ```bash

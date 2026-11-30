@@ -1,7 +1,7 @@
 # Deployment
 
 **Production:** https://glowleaf-creator-outreach-ten.vercel.app (Vercel project `vishu-mesa/glowleaf-creator-outreach`).
-If the Git integration is not connected yet, deploy a clean, pushed HEAD with:
+Git integration is connected (2026-12-01): every push to `main` deploys to production. Emergency fallback (from a clean, pushed HEAD only):
 `vercel deploy --prod --build-env APP_COMMIT_SHA=$(git rev-parse HEAD)`
 
 ## 1. Supabase
