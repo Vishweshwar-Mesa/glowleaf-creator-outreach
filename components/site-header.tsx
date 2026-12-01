@@ -1,16 +1,45 @@
 "use client";
+import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ThemeToggle } from "./theme-toggle";
 import { cn } from "@/lib/utils";
 
 const NAV = [
-  { href: "/", label: "Outreach" },
+  { href: "/", label: "Overview" },
+  { href: "/campaigns", label: "Campaigns" },
+  { href: "/creators", label: "Creators" },
   { href: "/cost", label: "Cost & quality" },
+  { href: "/guide", label: "Guide" },
 ];
+const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(href + "/"));
+
+function NavLinks({ path }: { path: string | null }) {
+  return (
+    <>
+      {NAV.map((n) => {
+        const active = path !== null && isActive(path, n.href);
+        return (
+          <Link
+            key={n.href}
+            href={n.href}
+            aria-current={active ? "page" : undefined}
+            className={cn("rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground", active && "bg-primary text-primary-foreground hover:text-primary-foreground")}
+          >
+            {n.label}
+          </Link>
+        );
+      })}
+    </>
+  );
+}
+
+/** Reads the URL, so it sits inside <Suspense> (dynamic routes prerender without it). */
+function ActiveNav() {
+  return <NavLinks path={usePathname()} />;
+}
 
 export function SiteHeader() {
-  const path = usePathname();
   return (
     <header className="sticky top-0 z-30 border-b border-border/70 bg-background/70 backdrop-blur-md">
       <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-4 px-4 sm:px-6">
@@ -21,22 +50,12 @@ export function SiteHeader() {
             </svg>
           </span>
           <span className="font-display text-lg font-semibold leading-none">Glowleaf</span>
-          <span className="hidden text-sm text-muted-foreground sm:inline">Creator outreach</span>
+          <span className="hidden text-sm text-muted-foreground xl:inline">Creator outreach</span>
         </Link>
-        <nav className="flex items-center gap-1" aria-label="Main">
-          {NAV.map((n) => (
-            <Link
-              key={n.href}
-              href={n.href}
-              aria-current={path === n.href ? "page" : undefined}
-              className={cn(
-                "rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground",
-                path === n.href && "bg-primary text-primary-foreground hover:text-primary-foreground",
-              )}
-            >
-              {n.label}
-            </Link>
-          ))}
+        <nav className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none]" aria-label="Main">
+          <Suspense fallback={<NavLinks path={null} />}>
+            <ActiveNav />
+          </Suspense>
         </nav>
         <div className="ml-auto">
           <ThemeToggle />

@@ -37,9 +37,45 @@ export interface Upload {
   summary_sent_at: string | null;
 }
 
+/** Creator bank: one row per creator (unique email), reused across campaigns. */
+export interface Creator {
+  id: string;
+  code: string; // the roster's creator_id, e.g. GL-C01
+  name: string;
+  email: string;
+  niche: string;
+  city: string;
+  platform: string; // Instagram, YouTube, ...
+  handle: string;
+  followers: number | null;
+  standard_fee: number;
+  max_fee: number;
+  tags: string[];
+  notes: string;
+  source: "roster" | "manual" | "import" | "sample";
+  is_sample: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+/** A campaign groups invitations (one per creator). A creator can be in any number of campaigns. */
+export interface Campaign {
+  id: string;
+  name: string;
+  product: string;
+  deliverables: string;
+  post_deadline: string;
+  manager_email: string;
+  budget_inr: number | null;
+  is_sample: boolean;
+  created_at: string;
+}
+
 export interface Invitation {
   id: string;
   upload_id: string;
+  campaign_id: string | null;
+  creator_ref: string | null;
   invite_id: string;
   creator_id: string;
   creator_name: string;

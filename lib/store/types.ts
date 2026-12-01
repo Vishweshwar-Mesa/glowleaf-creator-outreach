@@ -1,4 +1,4 @@
-import type { AiCall, AuditEvent, Correction, Email, Invitation, Reply, Upload } from "@/lib/types";
+import type { AiCall, AuditEvent, Campaign, Correction, Creator, Email, Invitation, Reply, Upload } from "@/lib/types";
 
 export interface EmailFilter {
   invitation_id?: string;
@@ -19,9 +19,20 @@ export interface Store {
   getUpload(id: string): Promise<Upload | null>;
   listUploads(): Promise<Upload[]>;
 
+  /** Creator bank: insert, or merge into the row with the same email (empty incoming fields keep the old value). */
+  upsertCreator(c: Creator): Promise<Creator>;
+  listCreators(): Promise<Creator[]>;
+  getCreator(id: string): Promise<Creator | null>;
+  updateCreator(id: string, patch: Partial<Creator>): Promise<Creator | null>;
+
+  /** Find a campaign by name (case-insensitive) or create it. */
+  upsertCampaign(c: Campaign): Promise<Campaign>;
+  listCampaigns(): Promise<Campaign[]>;
+  getCampaign(id: string): Promise<Campaign | null>;
+
   insertInvitations(list: Invitation[]): Promise<void>;
   getInvitation(id: string): Promise<Invitation | null>;
-  listInvitations(filter?: { upload_id?: string }): Promise<Invitation[]>;
+  listInvitations(filter?: { upload_id?: string; campaign_id?: string }): Promise<Invitation[]>;
   /** Newest upload first. */
   findInvitationsByInviteId(inviteId: string): Promise<Invitation[]>;
   /** Optimistic concurrency: applies only if version matches; bumps version. Null on conflict. */
@@ -58,3 +69,26 @@ export const MANAGER_KINDS = new Set([
   "halt_notice",
   "capacity_notice",
 ]);
+
+/** Merge rule for the creator bank: incoming non-empty values win; identity (id, code, created_at) is kept. */
+export function mergeCreator(cur: Creator, inc: Creator): Creator {
+  const pick = <K extends keyof Creator>(k: K) => {
+    const v = inc[k];
+    return v === "" || v === null || v === undefined || (Array.isArray(v) && !v.length) ? cur[k] : v;
+  };
+  return {
+    ...cur,
+    name: pick("name"),
+    niche: pick("niche"),
+    city: pick("city"),
+    platform: pick("platform"),
+    handle: pick("handle"),
+    followers: pick("followers"),
+    standard_fee: pick("standard_fee"),
+    max_fee: pick("max_fee"),
+    tags: pick("tags"),
+    notes: pick("notes"),
+    is_sample: cur.is_sample && inc.is_sample,
+    updated_at: inc.updated_at,
+  };
+}

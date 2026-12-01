@@ -129,7 +129,7 @@ export function InvitationSheet({ id, focus, sandbox, onClose, onChanged }: { id
             {FINAL.includes(inv.status) && (
               <section className="rounded-lg border border-border p-3">
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Manager correction</p>
-                <p className="mt-1 text-xs text-muted-foreground">If this outcome was wrong, record what it should have been. Above 20% corrections, automation halts.</p>
+                <p className="mt-1 text-xs text-muted-foreground">If this outcome was wrong, record what it should have been. The AI learns from it (similar replies get that label next time); above 20% corrections, automation halts.</p>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <label htmlFor="correct" className="sr-only">Correct status</label>
                   <select id="correct" value={correct} onChange={(e) => setCorrect(e.target.value)} className="h-9 rounded-md border border-input bg-background px-2 text-sm">

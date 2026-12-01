@@ -25,3 +25,8 @@ Open: `INVITED`, `COUNTERED`, `CLARIFYING`. Final: `CONFIRMED`, `DECLINED`, `NO_
 
 ## Timers
 All measured from the last outbound email to the creator: reminder at `REMINDER_AFTER_MIN` (40) if no reminder yet; NO_RESPONSE `NO_RESPONSE_AFTER_MIN − REMINDER_AFTER_MIN` (40) after the reminder; hard stop at `HARD_STOP_MIN` (105) after upload closes everything still open as NO_RESPONSE and sends the summary (well within 2 h). The summary is also sent early if everything is final.
+
+## Campaigns and creator bank (2026-12-02, ADR 0012)
+- `creators` (bank, unique email) and `campaigns` (unique name); `invitations.campaign_id` + `creator_ref` link one creator to one campaign.
+- Both entry points (Excel upload, "New campaign" from the bank) go through `processUpload`, so every guardrail applies the same way.
+- Read models: `campaignSummaries` / `campaignDetail` (`lib/services/campaigns.ts`), `creatorBank` (`lib/services/creators.ts`), `overview` (`lib/services/overview.ts`, one poll for the Overview page).

@@ -16,8 +16,6 @@ const LANES = [
   { key: "NO_RESPONSE", title: "No response", hint: "One reminder, then closed", match: ["NO_RESPONSE"], color: "var(--status-neutral)" },
 ] as const;
 
-export const isDemo = (r: Pick<InvitationRow, "invite_id" | "campaign">) => /-DEMO-/i.test(r.invite_id) || /^\[DEMO\]/i.test(r.campaign);
-
 const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 const AVATARS = [
   "linear-gradient(135deg, var(--leaf-soft), color-mix(in oklab, var(--leaf) 45%, var(--card)))",
@@ -80,9 +78,6 @@ function DealCard({ r, now, onOpen }: { r: InvitationRow; now: number; onOpen: (
           <div className="truncate text-sm font-medium" title={r.creator_name}>{r.creator_name}</div>
           <div className="flex items-center gap-1.5">
             <span className="truncate font-mono text-[11px] text-muted-foreground">{r.invite_id}</span>
-            {isDemo(r) && (
-              <span className="shrink-0 rounded bg-accent-soft px-1 py-px font-mono text-[9px] font-semibold tracking-wider text-foreground">DEMO</span>
-            )}
           </div>
         </div>
       </div>
@@ -110,6 +105,8 @@ export function PipelineBoard({
 }) {
   const root = useRef<HTMLDivElement>(null);
   const state = useRef<Flip.FlipState | null>(null);
+  const lastSig = useRef("");
+  const sig = rows.map((r) => `${r.id}:${r.status}`).sort().join("|");
 
   useEffect(() => {
     captureRef.current = () => {
@@ -133,22 +130,23 @@ export function PipelineBoard({
   useLayoutEffect(() => {
     const st = state.current;
     state.current = null;
-    if (!st || !root.current) return;
+    const changed = lastSig.current !== "" && lastSig.current !== sig;
+    lastSig.current = sig;
+    if (!st || !root.current || !changed) return; // polls with no status change do not animate
     Flip.from(st, {
       targets: root.current.querySelectorAll("[data-flip-id]"),
-      duration: 0.85,
-      ease: "power3.inOut",
-      absolute: true,
+      duration: 0.7,
+      ease: "power2.inOut",
+      absolute: false,
       zIndex: 20,
-      nested: true,
       onEnter: (els) => gsap.fromTo(els, { opacity: 0, scale: 0.85, y: 14 }, { opacity: 1, scale: 1, y: 0, duration: 0.6, ease: "back.out(1.6)", stagger: 0.05 }),
       onLeave: (els) => gsap.to(els, { opacity: 0, scale: 0.85, duration: 0.3 }),
     });
-  }, [rows]);
+  }, [sig]);
 
   const sorted = [...rows].sort((a, b) => a.invite_id.localeCompare(b.invite_id));
   return (
-    <div ref={root} className="board-scroll -mx-4 flex gap-3 overflow-x-auto px-4 pb-3 sm:mx-0 sm:px-0 lg:grid lg:grid-cols-6 lg:overflow-visible">
+    <div ref={root} className="board-scroll -mx-4 flex items-start gap-3 overflow-x-auto px-4 pb-3 sm:mx-0 sm:px-0 lg:grid lg:grid-cols-6 lg:overflow-visible">
       {LANES.map((lane) => {
         const items = sorted.filter((r) => (lane.match as readonly string[]).includes(r.status));
         return (
@@ -164,7 +162,7 @@ export function PipelineBoard({
               <span className="ml-auto rounded-full bg-card px-2 text-xs tabular-nums text-muted-foreground ring-1 ring-border">{items.length}</span>
             </header>
             <p className="px-1.5 pb-2 text-[11px] leading-snug text-muted-foreground">{lane.hint}</p>
-            <div className="flex min-h-24 flex-col gap-2">
+            <div className="flex max-h-[440px] min-h-24 flex-col gap-2 overflow-y-auto overscroll-contain pr-0.5 [scrollbar-width:thin]">
               {items.map((r) => (
                 <DealCard key={r.id} r={r} now={now} onOpen={onOpen} />
               ))}

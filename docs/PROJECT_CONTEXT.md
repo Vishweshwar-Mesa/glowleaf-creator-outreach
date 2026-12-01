@@ -4,10 +4,10 @@
 
 ## Session handoff
 - **Current state:** see the latest entry in `CHANGELOG.md`; this block is updated in the same commit.
-- **Last change:** feedback loop (corrections → labeler examples, ADR 0010), evals 54 + Gemini maker-checker endpoint, real email replies via Resend inbound (ADR 0011) (2026-12-02).
+- **Last change:** multiple campaigns + creator bank + Overview/Campaigns/Creators/Guide pages, scrollable pipeline lanes, SAMPLE seed endpoint (ADR 0012, 2026-12-02).
 - **Next step (owner):** verify a domain in Resend + receiving + webhook, set RESEND_FROM / RESEND_REPLY_TO / RESEND_WEBHOOK_SECRET, then EMAIL_MODE=live (docs/DEPLOYMENT.md §7); restore a model route (Gemini billing or a card on AI Gateway), then run `npm run evals:review` against production.
 - **Deploy facts:** Vercel team `vishu-mesa`, project `glowleaf-creator-outreach`. The local `.env.local` (gitignored) holds TICK_SECRET for evals. Deployment protection covers per-deployment URLs; the production alias is public.
-- **Demo data:** `BASE_URL=https://glowleaf-creator-outreach-ten.vercel.app npx tsx scripts/load-demo.ts` (uploads `public/demo-roster.xlsx`, plays replies 8 s apart).
+- **Sample data:** `POST /api/admin/seed` (Bearer TICK_SECRET) loads the SAMPLE creator bank (24 fictional creators, @example.com) and 3 campaigns into an empty database (`lib/services/seed.ts`).
 - **How to run (local, no keys needed):**
   ```bash
   npm install
@@ -54,12 +54,12 @@ Source of rules: Mihir's playbook snapshot dated 13 Nov 2026 (the live playbook 
 ### A3. Components map (matches the deployed code)
 | Actor | Trigger | Input | Context | Processing | AI | Output |
 |---|---|---|---|---|---|---|
-| Brand manager | Uploads Excel roster | `/api/upload`: parse + zod validate; incomplete file blocks all sends | Fees (standard, max), daily caps, suppression list | Create invitations; outbox gate (fee cap, `[INV]` subject, idempotency, ceiling) | – | Invite emails; or "upload rejected" email to manager |
+| Brand manager | Uploads Excel roster, or New campaign from the creator bank | `/api/upload` or `/api/campaigns` (same `processUpload`): parse + zod validate; incomplete file blocks all sends | Creator bank (fees standard/max), campaigns, daily caps, suppression list | Create invitations; outbox gate (fee cap, `[INV]` subject, idempotency, ceiling) | – | Invite emails; or "upload rejected" email to manager |
 | Creator | Replies to the email | Resend inbound webhook → `/api/inbound` (signed; creator's own address only) or `/api/replies`; `[INV-xxx]` in subject | Invitation row = state object (status, offered fee, counters ≤ 1), deliverables | Deterministic pre-checks (opt-out, exclusivity / ad reuse not in deliverables) → rules engine decides | Gemini 3.8 Flash → 3.6 Flash labels intent + fee only (never sees fees or rules); route chain AI Gateway → Gemini → OpenRouter; offline rules if none answers | Confirm / "please confirm" / counter at max / clarify / polite no / holding note |
 | Scheduler | Supabase pg_cron every minute → `/api/tick` (plus lazy tick) | Clock | Timers 40 / 80 / 105 min | Reminder → NO_RESPONSE → hard stop | – | Reminder; one "Creator outreach summary" |
 | **Manager gate (dashed)** | `ESCALATION [INV-xxx]` email, summary, dashboard | Dashboard sheet | Full email thread | Correction recorded → correction rate; corrected reply stored as an example | – | Her decision; feeds the labeler (feedback loop); halt if corrections > 20% |
 
-Copy-by-hand list: Manager uploads roster (Trigger) → Parse + validate, block if incomplete (Input) → Fees, caps, opt-outs, invitation state (Context) → Pre-checks + rules engine + outbox gate (Processing) → Gemini Flash labels reply only (AI) → Creator emails + one summary (Output) → **Manager gate, dashed**: escalations, corrections. Scheduler row: pg_cron every minute → reminder → no response → summary.
+Copy-by-hand list: Manager uploads roster or picks creators from the bank (Trigger) → Parse + validate, block if incomplete (Input) → Fees, caps, opt-outs, invitation state (Context) → Pre-checks + rules engine + outbox gate (Processing) → Gemini Flash labels reply only (AI) → Creator emails + one summary (Output) → **Manager gate, dashed**: escalations, corrections. Scheduler row: pg_cron every minute → reminder → no response → summary.
 
 ### A4. First prompt (one line)
 "Build Glowleaf Creator Outreach: a Next.js app on Vercel + Supabase where the brand manager uploads an Excel roster, the system emails each creator the standard fee via one outbox gate, Gemini Flash only labels replies (never sees fees) while a code rules engine confirms, proposes, counters once at max, clarifies once, reminds once and escalates exclusivity/ad-reuse, ending every invitation in one status with one summary within 2 h; light/dark dashboard; cap at 25 invitations/day (Resend 100/day)." Keys gathered: Gemini (or OpenRouter / AI Gateway), Resend key + sender, Supabase (Vercel Marketplace), TICK_SECRET.

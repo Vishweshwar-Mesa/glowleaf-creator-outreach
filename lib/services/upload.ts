@@ -5,7 +5,7 @@ import { sendEmail } from "@/lib/email/outbox";
 import { M, T } from "@/lib/email/templates";
 import { validateWorkbook, type RawWorkbook } from "@/lib/input/parse";
 import type { Store } from "@/lib/store/types";
-import type { Invitation, Upload } from "@/lib/types";
+import type { Campaign, Creator, Invitation, Upload } from "@/lib/types";
 import { audit, mutate, sendCreator } from "./actions";
 
 export const contentKey = (bytes: Uint8Array | string) => "sha256:" + createHash("sha256").update(bytes).digest("hex");
@@ -30,7 +30,16 @@ async function notifyManagers(store: Store, upload: Upload, managers: string[], 
  */
 export async function processUpload(
   store: Store,
-  input: { workbook: RawWorkbook | null; readError?: string; key: string },
+  input: {
+    workbook: RawWorkbook | null;
+    readError?: string;
+    key: string;
+    /** Extra campaign details when the campaign is created in the app (an Excel roster has none). */
+    campaign?: { product?: string; budget_inr?: number | null };
+    /** Marks the creators and campaign as sample data (seeded examples). */
+    sample?: boolean;
+    source?: Creator["source"];
+  },
 ): Promise<UploadOutcome> {
   const now = await clockNow(store);
   const ts = now.toISOString();
@@ -86,6 +95,28 @@ export async function processUpload(
   const ins = await store.insertUpload(base);
   if (ins.duplicate) return duplicateOutcome(store, ins.upload);
 
+  // Creator bank: every creator in an accepted file is added (or merged by email).
+  const bank = new Map<string, Creator>();
+  for (const c of parsed.creators)
+    bank.set(
+      c.creator_id,
+      await store.upsertCreator({
+        id: randomUUID(), code: c.creator_id, name: c.name, email: c.email, niche: c.niche, city: "", platform: "", handle: "", followers: null,
+        standard_fee: c.standard_fee, max_fee: c.max_fee, tags: [], notes: "", source: input.source ?? "roster", is_sample: !!input.sample, created_at: ts, updated_at: ts,
+      }),
+    );
+  // Campaigns: one per distinct campaign name (found by name, else created from the first row).
+  const campaigns = new Map<string, Campaign>();
+  for (const row of parsed.invitations)
+    if (!campaigns.has(row.campaign.toLowerCase()))
+      campaigns.set(
+        row.campaign.toLowerCase(),
+        await store.upsertCampaign({
+          id: randomUUID(), name: row.campaign, product: input.campaign?.product ?? "", deliverables: row.deliverables, post_deadline: row.post_deadline,
+          manager_email: row.manager_email, budget_inr: input.campaign?.budget_inr ?? null, is_sample: !!input.sample, created_at: ts,
+        }),
+      );
+
   const creators = new Map(parsed.creators.map((c) => [c.creator_id, c]));
   const invitations: Invitation[] = [];
   for (const row of parsed.invitations) {
@@ -94,6 +125,8 @@ export async function processUpload(
     invitations.push({
       id: randomUUID(),
       upload_id: base.id,
+      campaign_id: campaigns.get(row.campaign.toLowerCase())!.id,
+      creator_ref: bank.get(row.creator_id)!.id,
       ...row,
       creator_name: c.name,
       creator_email: c.email,

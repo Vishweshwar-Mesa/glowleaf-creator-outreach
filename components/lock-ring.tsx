@@ -51,7 +51,7 @@ export function LockRing({ parts, total, size = 148 }: { parts: { key: string; v
       <div className="absolute inset-0 grid place-items-center text-center">
         <div>
           <div className="font-display text-3xl font-semibold leading-none tabular-nums">{pct}%</div>
-          <div className="mt-1 text-[11px] uppercase tracking-[0.14em] text-muted-foreground">locked</div>
+          <div className="mt-1 text-[11px] uppercase tracking-[0.14em] text-muted-foreground">resolved</div>
         </div>
       </div>
     </div>

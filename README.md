@@ -5,6 +5,8 @@ Upload a creator roster (xlsx or JSON). Every creator gets an invitation email, 
 - Gemini Flash (direct key, or via OpenRouter: 3.8 Flash → 3.6 Flash) only **labels** replies; a deterministic rules engine decides every action (see `docs/decisions/0001`).
 - Next.js 16 on Vercel · Supabase Postgres · Resend · zod · Vitest · GitHub Actions.
 
+**How to use it:** see [docs/USER_GUIDE.md](docs/USER_GUIDE.md) (also in the app at `/guide`).
+
 ## Quick start (no keys needed)
 ```bash
 npm install

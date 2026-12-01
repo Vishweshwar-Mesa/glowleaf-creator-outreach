@@ -82,10 +82,7 @@ export function UploadCard({ onDone }: { onDone: () => void }) {
           </Button>
         </div>
           <p className="text-xs text-muted-foreground">
-            Try it:{" "}
-            <a href="/demo-roster.xlsx" download className="underline underline-offset-4 hover:text-foreground">demo roster (.xlsx, marked DEMO)</a>
-            {" · "}
-            <a href="/sample-roster.json" download className="underline underline-offset-4 hover:text-foreground">sample (.json)</a>
+            <a href="/roster-template.xlsx" download className="underline underline-offset-4 hover:text-foreground">Download the roster template (.xlsx)</a>
           </p>
         </div>
         {result && (

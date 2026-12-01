@@ -1,5 +1,5 @@
-import type { AiCall, AuditEvent, Correction, Email, Invitation, Reply, Upload } from "@/lib/types";
-import { MANAGER_KINDS, type EmailFilter, type Store } from "./types";
+import type { AiCall, AuditEvent, Campaign, Correction, Creator, Email, Invitation, Reply, Upload } from "@/lib/types";
+import { MANAGER_KINDS, mergeCreator, type EmailFilter, type Store } from "./types";
 
 const clone = <T>(v: T): T => structuredClone(v);
 const byCreated = <T extends { created_at: string }>(a: T, b: T) => a.created_at.localeCompare(b.created_at);
@@ -10,6 +10,8 @@ export class MemoryStore implements Store {
   private settings = new Map<string, unknown>();
   private uploads = new Map<string, Upload>();
   private invitations = new Map<string, Invitation>();
+  private creators = new Map<string, Creator>();
+  private campaigns = new Map<string, Campaign>();
   private emails = new Map<string, Email>();
   private replies = new Map<string, Reply>();
   private aiCalls: AiCall[] = [];
@@ -46,6 +48,41 @@ export class MemoryStore implements Store {
     return [...this.uploads.values()].sort(byCreated).map(clone);
   }
 
+  async upsertCreator(c: Creator) {
+    const cur = [...this.creators.values()].find((x) => x.email === c.email.toLowerCase());
+    const next = cur ? mergeCreator(cur, c) : { ...c, email: c.email.toLowerCase() };
+    this.creators.set(next.id, clone(next));
+    return clone(next);
+  }
+  async listCreators() {
+    return [...this.creators.values()].sort((a, b) => a.name.localeCompare(b.name)).map(clone);
+  }
+  async getCreator(id: string) {
+    const c = this.creators.get(id);
+    return c ? clone(c) : null;
+  }
+  async updateCreator(id: string, patch: Partial<Creator>) {
+    const c = this.creators.get(id);
+    if (!c) return null;
+    const next = { ...c, ...clone(patch), id: c.id };
+    this.creators.set(id, next);
+    return clone(next);
+  }
+
+  async upsertCampaign(c: Campaign) {
+    const cur = [...this.campaigns.values()].find((x) => x.name.toLowerCase() === c.name.toLowerCase());
+    if (cur) return clone(cur);
+    this.campaigns.set(c.id, clone(c));
+    return clone(c);
+  }
+  async listCampaigns() {
+    return [...this.campaigns.values()].sort((a, b) => b.created_at.localeCompare(a.created_at)).map(clone);
+  }
+  async getCampaign(id: string) {
+    const c = this.campaigns.get(id);
+    return c ? clone(c) : null;
+  }
+
   async insertInvitations(list: Invitation[]) {
     for (const i of list) this.invitations.set(i.id, clone(i));
   }
@@ -53,9 +90,9 @@ export class MemoryStore implements Store {
     const i = this.invitations.get(id);
     return i ? clone(i) : null;
   }
-  async listInvitations(filter: { upload_id?: string } = {}) {
+  async listInvitations(filter: { upload_id?: string; campaign_id?: string } = {}) {
     return [...this.invitations.values()]
-      .filter((i) => !filter.upload_id || i.upload_id === filter.upload_id)
+      .filter((i) => (!filter.upload_id || i.upload_id === filter.upload_id) && (!filter.campaign_id || i.campaign_id === filter.campaign_id))
       .sort((a, b) => byCreated(a, b) || a.invite_id.localeCompare(b.invite_id))
       .map(clone);
   }

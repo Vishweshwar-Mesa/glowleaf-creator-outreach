@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { AiCall, AuditEvent, Correction, Email, Invitation, Reply, Upload } from "@/lib/types";
-import { MANAGER_KINDS, type EmailFilter, type Store } from "./types";
+import type { AiCall, AuditEvent, Campaign, Correction, Creator, Email, Invitation, Reply, Upload } from "@/lib/types";
+import { MANAGER_KINDS, mergeCreator, type EmailFilter, type Store } from "./types";
 
 type Row = Record<string, unknown>;
 const UNIQUE_VIOLATION = "23505";
@@ -58,15 +58,53 @@ export class SupabaseStore implements Store {
     return must(await this.db.from("uploads").select("*").order("created_at")) as Upload[];
   }
 
+  async upsertCreator(c: Creator): Promise<Creator> {
+    const email = c.email.toLowerCase();
+    const cur = must(await this.db.from("creators").select("*").eq("email", email).maybeSingle()) as Creator | null;
+    if (cur) {
+      const next = mergeCreator(cur, c);
+      return must(await this.db.from("creators").update(next).eq("id", cur.id).select().single()) as Creator;
+    }
+    const res = await this.db.from("creators").insert({ ...c, email }).select().single();
+    if (res.error?.code === UNIQUE_VIOLATION) return this.upsertCreator(c); // raced with another insert
+    return must(res) as Creator;
+  }
+  async listCreators() {
+    return must(await this.db.from("creators").select("*").order("name")) as Creator[];
+  }
+  async getCreator(id: string) {
+    return must(await this.db.from("creators").select("*").eq("id", id).maybeSingle()) as Creator | null;
+  }
+  async updateCreator(id: string, patch: Partial<Creator>) {
+    const rest = { ...patch };
+    delete rest.id;
+    return must(await this.db.from("creators").update(rest).eq("id", id).select().maybeSingle()) as Creator | null;
+  }
+
+  async upsertCampaign(c: Campaign): Promise<Campaign> {
+    const cur = must(await this.db.from("campaigns").select("*").ilike("name", c.name.replace(/[%_]/g, "\\$&")).maybeSingle()) as Campaign | null;
+    if (cur) return cur;
+    const res = await this.db.from("campaigns").insert(c).select().single();
+    if (res.error?.code === UNIQUE_VIOLATION) return this.upsertCampaign(c);
+    return must(res) as Campaign;
+  }
+  async listCampaigns() {
+    return must(await this.db.from("campaigns").select("*").order("created_at", { ascending: false })) as Campaign[];
+  }
+  async getCampaign(id: string) {
+    return must(await this.db.from("campaigns").select("*").eq("id", id).maybeSingle()) as Campaign | null;
+  }
+
   async insertInvitations(list: Invitation[]) {
     if (list.length) must(await this.db.from("invitations").insert(list));
   }
   async getInvitation(id: string) {
     return must(await this.db.from("invitations").select("*").eq("id", id).maybeSingle()) as Invitation | null;
   }
-  async listInvitations(filter: { upload_id?: string } = {}) {
+  async listInvitations(filter: { upload_id?: string; campaign_id?: string } = {}) {
     let q = this.db.from("invitations").select("*").order("created_at").order("invite_id");
     if (filter.upload_id) q = q.eq("upload_id", filter.upload_id);
+    if (filter.campaign_id) q = q.eq("campaign_id", filter.campaign_id);
     return must(await q) as Invitation[];
   }
   async findInvitationsByInviteId(inviteId: string) {

@@ -1,0 +1,10 @@
+# ADR 0012: Multiple campaigns and a creator bank; no scraping of real creators
+- **Status:** accepted (2026-12-02)
+- **Context:** The owner runs about four campaigns a month and wants an overview of all campaigns, a page per campaign, and a creator bank where one creator can be in campaign A, B or both. They also asked to pull creators from the internet and marketplaces.
+- **Decision:**
+  - New tables `creators` (unique email; code, niche, city, platform, handle, followers, standard and max fee, tags, notes, source, `is_sample`) and `campaigns` (unique name; product, deliverables, post-by date, manager email, budget, `is_sample`). `invitations` gains `campaign_id` and `creator_ref`: an invitation is the link between one creator and one campaign (migration 0002).
+  - Every Excel upload fills the bank (merge by email) and creates or joins a campaign per campaign name.
+  - "New campaign" in the app builds the same Creators + Invitations roster from bank rows (invite IDs continue INV-001, INV-002, …) and calls `processUpload`, so validation, opt-outs, daily capacity, idempotency and the outbox gate apply unchanged. Adding creators to an existing campaign skips those already in it.
+  - Pages: Overview (KPIs, campaign cards, decisions waiting, latest emails), Campaigns (list, new, upload), Campaign (pipeline with per-lane scroll), Creators (bank, add, import), Cost & quality, Guide.
+  - **No scraping of real creators.** The repo is public (no real personal data), scraping Instagram/YouTube or marketplace sites breaks their terms and India's DPDP Act, and the system would cold-email real people. Instead: **Import** a spreadsheet (.xlsx/.csv) exported from whatever marketplace or agency the brand uses, or add creators by hand. Seeded sample creators are fictional, `@example.com`, flagged `is_sample` and badged SAMPLE.
+- **Consequences:** the brief's single-roster flow still works exactly as before (all 54 evals pass). Summaries stay per upload (one per campaign creation), which matches "the manager hears back once" per batch.
