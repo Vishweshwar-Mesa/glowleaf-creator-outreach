@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
-import { LIMITS } from "@/lib/config";
+import { getConfig, LIMITS } from "@/lib/config";
 import { dayStartIso, now as clockNow } from "@/lib/clock";
-import { sendEmail } from "@/lib/email/outbox";
+import { isReservedAddress, sendEmail } from "@/lib/email/outbox";
 import { M, T } from "@/lib/email/templates";
 import { validateWorkbook, type RawWorkbook } from "@/lib/input/parse";
 import type { Store } from "@/lib/store/types";
@@ -68,17 +68,26 @@ export async function processUpload(
     summary_sent_at: null,
   };
 
-  // Capacity (G-j): count today's invitations across uploads.
+  // Capacity (G-j). The limit protects the email provider's quota (Resend: 100 emails/day), so it counts only
+  // invitations that will really be emailed: in live mode, real addresses (not sample data, not reserved test
+  // domains); refusal above the max applies in live mode only. In sandbox nothing is sent: warn, never refuse.
   if (parsed.ok) {
+    const live = getConfig().EMAIL_MODE === "live";
     const today = dayStartIso(now);
-    const already = (await store.listInvitations()).filter((i) => i.created_at >= today).length;
-    const total = already + parsed.invitations.length;
-    if (total > LIMITS.MAX_INVITATIONS_PER_DAY) {
+    const sample = new Set((await store.listCreators()).filter((c) => c.is_sample).map((c) => c.id));
+    const counts = (email: string, ref: string | null) => !(ref && sample.has(ref)) && !(live && isReservedAddress(email));
+    const already = (await store.listInvitations()).filter((i) => i.created_at >= today && counts(i.creator_email, i.creator_ref)).length;
+    const emailOf = new Map(parsed.creators.map((c) => [c.creator_id, c.email]));
+    const incoming = input.sample ? 0 : parsed.invitations.filter((r) => counts(emailOf.get(r.creator_id) ?? "", null)).length;
+    const total = already + incoming;
+    if (live && total > LIMITS.MAX_INVITATIONS_PER_DAY) {
       base.errors = [
         `Daily capacity exceeded: ${total} invitations today (limit ${LIMITS.MAX_INVITATIONS_PER_DAY}; the email provider allows 100 emails/day). Nothing was sent. Split the campaign across days.`,
       ];
     } else if (total > LIMITS.WARN_INVITATIONS_PER_DAY) {
-      base.warnings.push(`High volume: ${total} invitations today (warning above ${LIMITS.WARN_INVITATIONS_PER_DAY}).`);
+      base.warnings.push(
+        `High volume: ${total} invitations today (warning above ${LIMITS.WARN_INVITATIONS_PER_DAY}${live ? "" : `; in live mode more than ${LIMITS.MAX_INVITATIONS_PER_DAY} would be refused`}).`,
+      );
     }
   }
 

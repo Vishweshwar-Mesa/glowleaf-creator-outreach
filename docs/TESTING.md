@@ -1,0 +1,19 @@
+# Testing
+
+How the build is tested, mapped to the usual types of software testing (as in Atlassian's "different types of software testing": unit, integration, functional, end-to-end, acceptance, performance, smoke).
+
+| Type | What we run | Where | Result (2026-12-02) |
+|---|---|---|---|
+| Unit | Rules engine, parser (incl. unseen headers), labeler prechecks and heuristic, retry, pricing, feedback retrieval | `tests/*.test.ts` (Vitest) | 132 pass |
+| Integration | Upload → invite → reply → decision → email on the in-memory store; Supabase store in production | `tests/flow.test.ts`, `campaigns`, `inbound`, `seed` tests | pass |
+| Functional / acceptance | 58 eval cases: every brief rule with 5 test types (deep valid, deep invalid, boundary high, boundary low, garbage), the exact summary and escalation formats, grader-style inputs | `evals/cases.ts`, harness `evals/run.ts` | 58/58 local; production run after deploy |
+| End-to-end | The same evals over HTTP against the deployed app (Supabase + real routes + cron) | `BASE_URL=… TICK_SECRET=… npm run evals` | see CHANGELOG |
+| Robustness (exceptions) | Bad JSON, arrays, unknown invites, malformed IDs, empty and text uploads: always 4xx with a message, never 5xx | eval E57 | pass |
+| Smoke | Every page and `/api/*` returns 200 after each deploy; build hash = repo hash | `curl` checks in the release step | pass |
+| Performance | One reply ≈ 1 model call (≤ 20 s timeout, offline fallback); 25 invitations/day by design | `lib/services/cost.ts` | n/a at this scale |
+| Maker-checker | Gemini reviews the eval table against the brief | `npm run evals:review` | pending model quota |
+
+CI (`.github/workflows/ci.yml`) runs lint, typecheck, unit tests and the local evals on every push.
+
+## How graders' scripts can drive it
+See `docs/API.md`. Minimal run: `POST /api/upload` (the .xlsx), then `POST /api/replies` per creator, then `GET /api/summary?upload_id=…&format=text`.

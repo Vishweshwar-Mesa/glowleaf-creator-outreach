@@ -26,6 +26,8 @@ describe("sample data", () => {
     expect((await store.listInvitations()).every((i) => /^INV-\d{3}$/.test(i.invite_id))).toBe(true);
     // Summary went out for the finished campaign, exactly once.
     expect((await store.listEmails()).filter((e) => e.kind === "summary")).toHaveLength(1);
+    // The app clock ends at real time (no lasting offset).
+    expect((await store.getSetting<number>("clock_offset_min")) ?? 0).toBe(0);
   });
 
   it("does nothing when the bank already has creators", async () => {

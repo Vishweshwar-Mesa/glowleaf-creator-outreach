@@ -62,3 +62,19 @@ describe("input validation (G-e)", () => {
     expect(validateWorkbook(readJson(d)).ok).toBe(false);
   });
 });
+
+describe("template tolerance (unseen grader files)", () => {
+  it("maps human headers and loose sheet names to the canonical columns", () => {
+    const r = validateWorkbook(readJson({
+      "Creator List": [{ "Creator ID": "C1", Name: "Riya", "Email ID": "riya@example.com", Niche: "Skin", "Standard Fee (₹)": "₹10,000", "Max Approved Fee": 14000 }],
+      "Campaign Invitations": [{ "Invite ID": "INV-001", "Creator ID": "C1", "Campaign & Product": "Glow Serum", Deliverables: "1 Reel", "Posting Deadline": "2026-12-15", "Brand Manager Email": "manager@example.com" }],
+    }));
+    expect(r.errors).toEqual([]);
+    expect(r.creators[0]).toMatchObject({ creator_id: "C1", standard_fee: 10000, max_fee: 14000 });
+    expect(r.invitations[0]).toMatchObject({ invite_id: "INV-001", campaign: "Glow Serum", post_deadline: "2026-12-15", manager_email: "manager@example.com" });
+  });
+  it("still reports a genuinely missing column", () => {
+    const r = validateWorkbook(readJson({ Creators: [{ creator_id: "C1", name: "R", email: "r@example.com", niche: "", standard_fee: 1, max_fee: 2 }], Invitations: [{ invite_id: "INV-1", creator_id: "C1", campaign: "x", deliverables: "y", post_deadline: "2026-12-01" }] }));
+    expect(r.errors.join()).toMatch(/manager_email/);
+  });
+});

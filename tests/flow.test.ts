@@ -123,19 +123,40 @@ describe("end-to-end on the memory store", () => {
     expect(emails[0]).toMatchObject({ to: "manager@example.com", kind: "validation_error" });
   });
 
-  it("refuses more than 25 invitations a day and warns above 20", async () => {
-    const mk = (n: number, off = 0) => ({
-      Creators: Array.from({ length: n }, (_, i) => ({ creator_id: `C${i + off}`, name: `Creator ${i}`, email: `c${i + off}@example.com`, niche: "x", standard_fee: 1000, max_fee: 2000 })),
-      Invitations: Array.from({ length: n }, (_, i) => ({ invite_id: `INV-${i + off}`, creator_id: `C${i + off}`, campaign: "c", deliverables: "d", post_deadline: "2026-12-15", manager_email: "manager@example.com" })),
-    });
+  const mk = (n: number, off = 0, domain = "example.com") => ({
+    Creators: Array.from({ length: n }, (_, i) => ({ creator_id: `C${i + off}`, name: `Creator ${i}`, email: `c${i + off}@${domain}`, niche: "x", standard_fee: 1000, max_fee: 2000 })),
+    Invitations: Array.from({ length: n }, (_, i) => ({ invite_id: `INV-${i + off}`, creator_id: `C${i + off}`, campaign: "c", deliverables: "d", post_deadline: "2026-12-15", manager_email: "manager@example.com" })),
+  });
+
+  it("sandbox: warns above 20 a day but never refuses (nothing is sent)", async () => {
     const { store, up } = await freshUpload(mk(21));
     expect(up.httpStatus).toBe(201);
-    expect(up.warnings.join()).toMatch(/High volume/);
+    expect(up.warnings.join()).toMatch(/High volume: 21/);
     const { processUpload, contentKey } = await import("@/lib/services/upload");
     const { readJson } = await import("@/lib/input/parse");
-    const d = mk(5, 100);
-    const r = await processUpload(store, { workbook: readJson(d), key: contentKey(JSON.stringify(d)) });
-    expect(r.httpStatus).toBe(422);
-    expect(r.errors.join()).toMatch(/Daily capacity exceeded/);
+    const d = mk(10, 100);
+    expect((await processUpload(store, { workbook: readJson(d), key: contentKey(JSON.stringify(d)) })).httpStatus).toBe(201);
+  });
+
+  it("live: refuses more than 25 real addresses a day; reserved test addresses don't use the quota", async () => {
+    const prev = process.env.EMAIL_MODE;
+    process.env.EMAIL_MODE = "live";
+    const { setSender } = await import("@/lib/email/outbox");
+    setSender(async () => "sent-id"); // no real provider in tests
+    try {
+      const { store, up } = await freshUpload(mk(21, 0, "brand-studio.in"));
+      expect(up.httpStatus).toBe(201);
+      const { processUpload, contentKey } = await import("@/lib/services/upload");
+      const { readJson } = await import("@/lib/input/parse");
+      const more = mk(5, 100, "brand-studio.in");
+      const r = await processUpload(store, { workbook: readJson(more), key: contentKey(JSON.stringify(more)) });
+      expect(r.httpStatus).toBe(422);
+      expect(r.errors.join()).toMatch(/Daily capacity exceeded: 26/);
+      const test = mk(10, 200, "example.com");
+      expect((await processUpload(store, { workbook: readJson(test), key: contentKey(JSON.stringify(test)) })).httpStatus).toBe(201);
+    } finally {
+      process.env.EMAIL_MODE = prev;
+      setSender(undefined);
+    }
   });
 });

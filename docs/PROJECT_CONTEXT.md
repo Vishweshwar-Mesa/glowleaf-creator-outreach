@@ -4,7 +4,7 @@
 
 ## Session handoff
 - **Current state:** see the latest entry in `CHANGELOG.md`; this block is updated in the same commit.
-- **Last change:** multiple campaigns + creator bank + Overview/Campaigns/Creators/Guide pages, scrollable pipeline lanes, SAMPLE seed endpoint (ADR 0012, 2026-12-02).
+- **Last change:** grading readiness (ADR 0013): tolerant inputs, no 5xx, `/api/summary`, cap live-only, docs/SUBMISSION.md with the rubric checklist and demo script (2026-12-02).
 - **Next step (owner):** verify a domain in Resend + receiving + webhook, set RESEND_FROM / RESEND_REPLY_TO / RESEND_WEBHOOK_SECRET, then EMAIL_MODE=live (docs/DEPLOYMENT.md §7); restore a model route (Gemini billing or a card on AI Gateway), then run `npm run evals:review` against production.
 - **Deploy facts:** Vercel team `vishu-mesa`, project `glowleaf-creator-outreach`. The local `.env.local` (gitignored) holds TICK_SECRET for evals. Deployment protection covers per-deployment URLs; the production alias is public.
 - **Sample data:** `POST /api/admin/seed` (Bearer TICK_SECRET) loads the SAMPLE creator bank (24 fictional creators, @example.com) and 3 campaigns into an empty database (`lib/services/seed.ts`).

@@ -8,6 +8,8 @@ export interface Api {
   tick(advance_minutes?: number): Promise<any>;
   status(): Promise<any>;
   outbox(q: Record<string, string>): Promise<any[]>;
+  /** Any request, for grader-style calls (other field names, bad input). */
+  raw(path: string, init?: RequestInit): Promise<{ status: number; body: any }>;
 }
 
 export function makeApi(base: string, tickSecret: string): Api {
@@ -52,5 +54,6 @@ export function makeApi(base: string, tickSecret: string): Api {
     },
     status: async () => (await call("/api/status")).body,
     outbox: async (q) => (await call("/api/outbox?" + new URLSearchParams(q).toString())).body.emails,
+    raw: call,
   };
 }

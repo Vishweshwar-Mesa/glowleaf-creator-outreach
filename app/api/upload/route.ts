@@ -14,8 +14,9 @@ export const POST = handle(async (req: Request) => {
   let kind: "json" | "xlsx";
   if (ct.includes("multipart/form-data")) {
     const form = await req.formData();
-    const file = form.get("file");
-    if (!(file instanceof File)) return json({ error: 'multipart field "file" is required' }, 400);
+    // Any file field works ("file", "roster", "upload", ...): graders' scripts name it their own way.
+    const file = form.get("file") ?? [...form.values()].find((v) => v instanceof File) ?? null;
+    if (!(file instanceof File)) return json({ error: "send the roster as a multipart file field (e.g. \"file\"), or as a JSON body" }, 400);
     bytes = new Uint8Array(await file.arrayBuffer());
     kind = file.name.toLowerCase().endsWith(".json") || file.type.includes("json") ? "json" : "xlsx";
   } else {

@@ -76,18 +76,59 @@ export function readJson(input: unknown): RawWorkbook {
   return { sheets, headers };
 }
 
-function findSheet(wb: RawWorkbook, wanted: string) {
-  const key = Object.keys(wb.sheets).find((k) => norm(k) === norm(wanted));
+/** Sheet by exact name (any case/spacing), else the one sheet whose name contains the stem ("creator", "invit"). */
+function findSheet(wb: RawWorkbook, wanted: string, stem: string) {
+  const keys = Object.keys(wb.sheets);
+  const key = keys.find((k) => norm(k) === norm(wanted)) ?? (keys.filter((k) => k.toLowerCase().includes(stem)).length === 1 ? keys.find((k) => k.toLowerCase().includes(stem)) : undefined);
   return key === undefined ? null : { key, rows: wb.sheets[key], headers: wb.headers[key] ?? [] };
+}
+
+/**
+ * Header aliases, so a template with "Creator ID", "Standard Fee (₹)" or "Max Approved Fee" still maps to the
+ * canonical columns. Matching ignores case, spaces, punctuation and a trailing currency note.
+ */
+const flat = (s: string) => s.toLowerCase().replace(/\(.*?\)|₹|inr|rs\b/g, "").replace(/[^a-z0-9]/g, "");
+const CREATOR_ALIASES: Record<string, string[]> = {
+  creator_id: ["creatorid", "creatorcode", "creatorno", "creator", "id"],
+  name: ["name", "creatorname", "fullname"],
+  email: ["email", "emailid", "emailaddress", "creatoremail", "mail"],
+  niche: ["niche", "category", "genre"],
+  standard_fee: ["standardfee", "standardrate", "standard", "usualfee", "normalfee", "fee"],
+  max_fee: ["maxfee", "maximumfee", "approvedmax", "approvedmaximum", "maxapprovedfee", "approvedmaxfee", "approvedmaximumfee", "maximumapprovedfee", "maxapproved", "max"],
+};
+const INVITATION_ALIASES: Record<string, string[]> = {
+  invite_id: ["inviteid", "invitationid", "invite", "id"],
+  creator_id: ["creatorid", "creatorcode", "creator"],
+  campaign: ["campaign", "campaignname", "campaignandproduct", "campaignproduct"],
+  deliverables: ["deliverables", "deliverable", "expecteddeliverables"],
+  post_deadline: ["postdeadline", "postingdeadline", "deadline", "postby", "postdate", "duedate"],
+  manager_email: ["manageremail", "brandmanageremail", "manageremailid", "manager", "reportto", "reportingmanageremail"],
+};
+const TABLES = new Map<readonly string[], Record<string, string[]>>([
+  [CREATOR_COLUMNS, CREATOR_ALIASES],
+  [INVITATION_COLUMNS, INVITATION_ALIASES],
+]);
+
+/** Original header → canonical column (first header that matches each alias, in alias order). */
+function headerMap(headers: string[], aliases: Record<string, string[]>): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const [canonical, list] of Object.entries(aliases)) {
+    const exact = headers.find((h) => norm(h) === canonical && !out.has(h));
+    const hit = exact ?? list.map((a) => headers.find((h) => flat(h) === a && !out.has(h))).find(Boolean);
+    if (hit) out.set(hit, canonical);
+  }
+  return out;
 }
 
 /** Map rows to canonical lower-case column names; extra columns are dropped. */
 function canon(rows: RawRow[], cols: readonly string[]): Record<string, unknown>[] {
+  const aliases = TABLES.get(cols)!;
+  const map = headerMap([...new Set(rows.flatMap((r) => Object.keys(r)))], aliases);
   return rows.map((r) => {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(r)) {
-      const c = norm(k);
-      if (cols.includes(c)) out[c] = v;
+      const c = map.get(k);
+      if (c) out[c] = v;
     }
     return out;
   });
@@ -98,13 +139,13 @@ function canon(rows: RawRow[], cols: readonly string[]): Record<string, unknown>
  */
 export function validateWorkbook(wb: RawWorkbook): ParseResult {
   const errors: string[] = [];
-  const creatorsSheet = findSheet(wb, "Creators");
-  const invitationsSheet = findSheet(wb, "Invitations");
+  const creatorsSheet = findSheet(wb, "Creators", "creator");
+  const invitationsSheet = findSheet(wb, "Invitations", "invit");
   if (!creatorsSheet) errors.push('Missing sheet "Creators".');
   if (!invitationsSheet) errors.push('Missing sheet "Invitations".');
 
   const checkCols = (s: NonNullable<ReturnType<typeof findSheet>>, cols: readonly string[], label: string) => {
-    const have = new Set(s.headers.map(norm));
+    const have = new Set(headerMap(s.headers, TABLES.get(cols)!).values());
     for (const c of cols) if (!have.has(c)) errors.push(`Sheet "${label}" is missing required column "${c}".`);
   };
   if (creatorsSheet) checkCols(creatorsSheet, CREATOR_COLUMNS, "Creators");

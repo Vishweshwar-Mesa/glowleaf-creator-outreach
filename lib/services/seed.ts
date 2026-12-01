@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { getConfig } from "@/lib/config";
-import { dayStartIso, now as clockNow } from "@/lib/clock";
+import { advance, dayStartIso, now as clockNow } from "@/lib/clock";
 import { costInr } from "@/lib/pricing";
 import type { Store } from "@/lib/store/types";
 import { createCampaign } from "./campaigns";
@@ -96,6 +96,10 @@ export async function seedSample(store: Store, opts: { manager_email?: string } 
       }
   };
   const sandbox = getConfig().EMAIL_MODE === "sandbox";
+  // The finished campaign is played "yesterday": start the app clock 1 day + 90 min back, so after its
+  // timers (90 min) and the day change the clock is exactly real time again (offset 0). Timestamps then
+  // match the real clock for anyone checking "within 2 hours" from outside.
+  if (sandbox) await advance(store, -(1440 + 90));
 
   // Campaign 1 (last week, locked): a full cycle, timers run to the end, summary sent.
   await createCampaign(store, { name: "Barrier Repair Night Cream relaunch", product: "Barrier Repair Night Cream", deliverables: "1 Instagram Reel (30-60 s) + 2 Stories with link sticker", post_deadline: "2026-12-10", manager_email: manager, budget_inr: 110000, creator_ids: pick(NIGHT_CREAM) }, { sample: true });

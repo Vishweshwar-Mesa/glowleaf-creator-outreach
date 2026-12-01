@@ -2,6 +2,11 @@
 
 All changes, newest first. Each entry: **what** changed, **why**, **how**.
 
+## 2026-12-02 — Grading readiness: tolerant inputs, no 5xx, summary API, submission docs
+- **What:** roster header/sheet aliases; any multipart file field; reply key aliases; malformed IDs → 404; `GET /api` (endpoint index) and `GET /api/summary` (the brief's lines); daily cap refuses only in live mode and counts only invitations really emailed (ADR 0013); sample seed leaves the clock at real time; evals E55-E58 (grader-style) → 58 cases; docs `API.md`, `TESTING.md`, `SUBMISSION.md` (rubric checklist, demo-video script).
+- **Why:** Mesa's rubric: an unseen script sends inputs (case tests 20, output 15, exceptions 15); every link must open without a login. Probing production found 500s on malformed IDs and a strict `file` field; the seed had left the app clock a day ahead.
+- **How:** `lib/input/parse.ts`, `app/api/{upload,replies,summary,campaigns/[id],invitations/[id]}`, `app/api/route.ts`, `lib/services/upload.ts`, `lib/services/seed.ts`, `evals/*`. 132 tests, local evals 58/58. Per-deployment Vercel URLs redirect to a login: submit the production alias only.
+
 ## 2026-12-02 — Cost trends: rolling 30 days + flagged sample history
 - **What:** the Cost & quality page plots the last 30 IST days (spend per day, cumulative spend, calls per day) instead of the calendar month; `ai_calls.is_sample` (migration 0003); the seed backfills 29 earlier days of SAMPLE AI calls (weekday/weekend and campaign-wave shape, ~₹0.03 per call); `POST /api/admin/seed {"cost_history":true}` backfills only that, once. Sample rows carry a SAMPLE badge and the page says so.
 - **Why:** the owner wanted the cost page to show a trend; on 1 December a month-to-date series is a single point.
