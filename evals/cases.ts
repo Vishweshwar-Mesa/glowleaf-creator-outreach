@@ -735,7 +735,7 @@ export const CASES: EvalCase[] = [
         ["/api/invitations/not-a-uuid", undefined, 404],
         ["/api/summary?upload_id=not-a-uuid", undefined, 404],
         ["/api/upload", { method: "POST", body: "" }, 400],
-        ["/api/upload", { method: "POST", headers: { "content-type": "text/plain" }, body: "hello" }, 422],
+        ["/api/upload", { method: "POST", headers: { "content-type": "text/plain" }, body: `not a roster ${t.inv()}` }, 422], // unique text: the same bytes twice are a duplicate (200), by design
       ];
       for (const [path, init, want] of probes) {
         const r = await api.raw(path, init);
