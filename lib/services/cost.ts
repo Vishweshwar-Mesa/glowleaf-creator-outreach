@@ -5,10 +5,14 @@ import { M } from "@/lib/email/templates";
 import { sendEmail } from "@/lib/email/outbox";
 import { callGemini, GEMINI_MODEL, GEMINI_MODELS, type GeminiRaw } from "@/lib/labeler/gemini";
 import { callOpenRouter, OPENROUTER_MODELS } from "@/lib/labeler/openrouter";
+import { callGateway, GATEWAY_MODELS, gatewayAvailable } from "@/lib/labeler/gateway";
 import { heuristicLabel } from "@/lib/labeler/heuristic";
 import { parseLabel, type LabelResult } from "@/lib/labeler/schema";
 import { costInr } from "@/lib/pricing";
-import { withRetry } from "@/lib/retry";
+import { PermanentError, withRetry } from "@/lib/retry";
+
+/** Stop retrying after this long so a slow provider day still ends in an escalation, not a hung request. */
+const LABEL_DEADLINE_MS = 120_000;
 import type { Store } from "@/lib/store/types";
 import type { AiCall } from "@/lib/types";
 
@@ -22,7 +26,7 @@ export async function costSnapshot(store: Store, now: Date) {
   const spendToday = sum(today);
   return {
     model: activeProvider()?.model ?? "none (heuristic)",
-    labeler: activeProvider()?.name ?? "heuristic",
+    labeler: providers().map((p) => p.name).join(" → ") || "heuristic",
     spend_today_inr: spendToday,
     spend_month_inr: sum(month),
     calls_today: today.length,
@@ -43,35 +47,46 @@ interface RawLabel extends GeminiRaw {
   model: string;
   costUsd: number | null;
 }
-interface Provider {
-  name: "gemini" | "openrouter";
+export interface Provider {
+  name: "gateway" | "gemini" | "openrouter";
   model: string;
   call: (reply: string) => Promise<RawLabel>;
 }
 
-/** Direct Gemini key wins; else OpenRouter (Gemini 3.8 Flash → 3.6 Flash); else null (offline heuristic). */
-export function activeProvider(): Provider | null {
+/**
+ * Every configured route to Gemini 3.8 Flash (→ 3.6 Flash), tried in this order for each reply:
+ * Vercel AI Gateway (on Vercel, no key needed) → direct Gemini key → OpenRouter key.
+ * Empty list = offline heuristic labeler (local dev, CI evals).
+ */
+export function providers(): Provider[] {
   const cfg = getConfig();
   if (geminiOverride) {
     const fn = geminiOverride;
-    return { name: "gemini", model: GEMINI_MODEL, call: async (t) => ({ ...(await fn("test", t)), model: GEMINI_MODEL, costUsd: null }) };
+    return [{ name: "gemini", model: GEMINI_MODEL, call: async (t) => ({ ...(await fn("test", t)), model: GEMINI_MODEL, costUsd: null }) }];
   }
+  const list: Provider[] = [];
+  if (gatewayAvailable()) list.push({ name: "gateway", model: GATEWAY_MODELS.join(" → "), call: (t) => callGateway(t) });
   if (cfg.GEMINI_API_KEY) {
     const key = cfg.GEMINI_API_KEY;
-    return {
+    list.push({
       name: "gemini",
       model: GEMINI_MODELS.join(" → "),
       call: async (t) => {
         const r = await callGemini(key, t);
         return { ...r, model: r.model ?? GEMINI_MODEL, costUsd: null };
       },
-    };
+    });
   }
   if (cfg.OPENROUTER_API_KEY) {
     const key = cfg.OPENROUTER_API_KEY;
-    return { name: "openrouter", model: OPENROUTER_MODELS.join(" → "), call: (t) => callOpenRouter(key, t) };
+    list.push({ name: "openrouter", model: OPENROUTER_MODELS.join(" → "), call: (t) => callOpenRouter(key, t) });
   }
-  return null;
+  return list;
+}
+
+/** First route in the chain (what the dashboard shows as the labeler). */
+export function activeProvider(): Provider | null {
+  return providers()[0] ?? null;
 }
 /** Tests only. */
 export const setGemini = (fn: GeminiFn | undefined) => (geminiOverride = fn);
@@ -98,8 +113,9 @@ export async function labelReply(
   opts: { sleep?: (ms: number) => Promise<void> } = {},
 ): Promise<LabelResult> {
   const cfg = getConfig();
-  const provider = activeProvider();
-  if (!provider) return { ok: true, label: heuristicLabel(text), labeler: "heuristic" };
+  const chain = providers();
+  if (!chain.length) return { ok: true, label: heuristicLabel(text), labeler: "heuristic" };
+  const provider = chain[0];
 
   const before = await costSnapshot(store, ctx.now);
   if (before.killed) {
@@ -107,25 +123,36 @@ export async function labelReply(
     return { ok: false, error: "ai_killed", labeler: provider.name };
   }
 
+  const deadline = Date.now() + LABEL_DEADLINE_MS;
+  let used: Provider = provider;
   const r = await withRetry(
     async () => {
-      try {
-        const raw = await provider.call(text);
-        await log(store, raw.model, raw.inputTokens, raw.outputTokens, raw.costUsd, true, ctx);
-        return raw;
-      } catch (e) {
-        await log(store, provider.model, 0, 0, null, false, ctx);
-        // Record why (provider error text, truncated; it never contains our key).
-        await store.insertEvent({
-          id: randomUUID(),
-          invitation_id: ctx.invitation_id,
-          upload_id: null,
-          type: "ai_call_failed",
-          detail: { provider: provider.name, error: (e instanceof Error ? e.message : String(e)).slice(0, 300) },
-          created_at: ctx.now.toISOString(),
-        });
-        throw e;
+      // One attempt = each route once, in order. Only if every route fails does the attempt fail.
+      let allPermanent = true;
+      let lastMsg = "no provider";
+      for (const p of chain) {
+        if (Date.now() > deadline) throw new PermanentError(`labeler deadline passed; last error: ${lastMsg}`);
+        try {
+          const raw = await p.call(text);
+          await log(store, raw.model, raw.inputTokens, raw.outputTokens, raw.costUsd, true, ctx);
+          used = p;
+          return raw;
+        } catch (e) {
+          lastMsg = (e instanceof Error ? e.message : String(e)).slice(0, 300);
+          if (!(e instanceof PermanentError)) allPermanent = false;
+          await log(store, p.model, 0, 0, null, false, ctx);
+          // Record why (provider error text, truncated; it never contains our key).
+          await store.insertEvent({
+            id: randomUUID(),
+            invitation_id: ctx.invitation_id,
+            upload_id: null,
+            type: "ai_call_failed",
+            detail: { provider: p.name, error: lastMsg },
+            created_at: ctx.now.toISOString(),
+          });
+        }
       }
+      throw allPermanent ? new PermanentError(lastMsg) : new Error(lastMsg);
     },
     { sleep: opts.sleep },
   );
@@ -134,7 +161,7 @@ export async function labelReply(
   if (after.killed) await notifyOnce(store, "cost_kill", ctx.manager_email, ctx.now, after.spend_today_inr, cfg.DAILY_COST_KILL_INR);
   else if (after.alert) await notifyOnce(store, "cost_alert", ctx.manager_email, ctx.now, after.spend_today_inr, cfg.DAILY_COST_ALERT_INR);
 
-  const labeler = `${provider.name}:${r.value?.model ?? provider.model}`;
+  const labeler = `${used.name}:${r.value?.model ?? used.model}`;
   if (!r.ok || !r.value) return { ok: false, error: "labeler_failed", labeler };
   return parseLabel(r.value.text, labeler);
 }

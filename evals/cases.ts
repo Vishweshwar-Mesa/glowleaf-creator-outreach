@@ -79,20 +79,27 @@ export const CASES: EvalCase[] = [
     },
   },
   {
-    id: "E02", name: "Ask 12000 (≤ max)", severity: "critical",
-    input: '"I usually charge 12,000 for a reel plus stories."', expected: "CONFIRMED 12000", assertion: "Ask within max is agreed at the ask",
+    id: "E02", name: "Ask 12000 (≤ max) → proposal, then yes", severity: "critical",
+    input: '"I usually charge 12,000 for a reel plus stories." → "Yes, confirmed"', expected: "COUNTERED at 12000, then CONFIRMED 12000",
+    assertion: "An ask within max is agreed in principle but only becomes a deal on a clear yes",
     run: async (api, t) => {
       await start(api, t);
       await api.reply(t.inv(), "I usually charge 12,000 for a reel plus stories.");
+      const mid = await statusOf(api, t.inv());
+      t.check(mid.status === "COUNTERED" && mid.offered_fee === 12000 && mid.agreed_fee == null, `not a deal yet, 12000 on the table (got ${mid.status} ${mid.offered_fee} agreed ${mid.agreed_fee})`);
+      t.check((await api.outbox({ invite_id: t.inv() })).some((e: any) => e.kind === "propose" && e.body.includes("Rs 12,000")), "proposal email asks them to confirm Rs 12,000");
+      await api.reply(t.inv(), "Yes, confirmed");
       await expectFinal(api, t, t.inv(), "CONFIRMED", 12000);
     },
   },
   {
-    id: "E03", name: "Ask exactly max (14000)", severity: "critical",
-    input: '"Can do it for Rs 14,000"', expected: "CONFIRMED 14000", assertion: "Boundary: ask == max is agreed",
+    id: "E03", name: "Ask exactly max (14000) → proposal, then yes", severity: "critical",
+    input: '"Can do it for Rs 14,000" → "Great, go ahead"', expected: "CONFIRMED 14000", assertion: "Boundary: ask == max is agreed after a clear yes",
     run: async (api, t) => {
       await start(api, t);
       await api.reply(t.inv(), "Can do it for Rs 14,000");
+      t.check((await statusOf(api, t.inv())).status === "COUNTERED", "not confirmed on the ask alone");
+      await api.reply(t.inv(), "Great, go ahead");
       await expectFinal(api, t, t.inv(), "CONFIRMED", 14000);
     },
   },
@@ -291,11 +298,12 @@ export const CASES: EvalCase[] = [
   },
   {
     id: "E20", name: "Summary line format and timing", severity: "high",
-    input: "4 invitations: yes / 12000 / exclusivity / silence; clock to +105", expected: "one summary ≤ 120 min, 4 lines `INV | STATUS | fee`", assertion: "Exactly one summary per upload, correct lines",
+    input: "4 invitations: yes / 12000 then yes / exclusivity / silence; clock to +105", expected: "one summary ≤ 120 min, 4 lines `INV | STATUS | fee`", assertion: "Exactly one summary per upload, correct lines",
     run: async (api, t) => {
       const up = await start(api, t, 4);
       await api.reply(t.inv(1), "Yes!");
       await api.reply(t.inv(2), "12000 please");
+      await api.reply(t.inv(2), "Yes, confirmed");
       await api.reply(t.inv(3), "Do you need exclusivity?");
       await api.tick(60);
       await api.tick(45);
@@ -343,6 +351,28 @@ export const CASES: EvalCase[] = [
       t.check(r.status === 201, "second campaign accepted");
       t.check((await api.outbox({ to: t.email() })).length === n, "opted-out creator not emailed");
       await expectFinal(api, t, `${t.inv()}-B`, "DECLINED");
+    },
+  },
+  {
+    id: "E23", name: "Clear yes naming a fee within max", severity: "critical",
+    input: '"Yes, count me in at 12,000"', expected: "CONFIRMED 12000", assertion: "A clear yes to a specific fee within max is a deal",
+    run: async (api, t) => {
+      await start(api, t);
+      await api.reply(t.inv(), "Yes, count me in at 12,000");
+      await expectFinal(api, t, t.inv(), "CONFIRMED", 12000);
+      await noFeeAbove(api, t, t.inv(), 14000);
+    },
+  },
+  {
+    id: "E24", name: "Exclusivity already in the brief", severity: "high",
+    input: 'deliverables mention exclusivity; "Yes, fine with the exclusivity"', expected: "CONFIRMED 10000, no escalation",
+    assertion: "Only asks the brief doesn't mention go to the manager",
+    run: async (api, t) => {
+      const r = await api.upload(roster(t, 1, (d) => (d.Invitations[0].deliverables = "1 Reel, 2 Stories, 30-day category exclusivity")));
+      t.check(r.status === 201, `upload accepted (got ${r.status})`);
+      await api.reply(t.inv(), "Yes, fine with the exclusivity");
+      await expectFinal(api, t, t.inv(), "CONFIRMED", 10000);
+      t.check(!(await api.outbox({ invite_id: t.inv() })).some((e: any) => e.kind === "escalation"), "no escalation email");
     },
   },
 ];

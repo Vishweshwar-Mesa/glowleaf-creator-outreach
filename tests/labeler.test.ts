@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { extractFee, heuristicLabel } from "@/lib/labeler/heuristic";
-import { precheck, stripQuoted } from "@/lib/labeler/precheck";
+import { precheck, stripQuoted, withinBrief } from "@/lib/labeler/precheck";
 import { parseLabel } from "@/lib/labeler/schema";
 import { SYSTEM_PROMPT } from "@/lib/labeler/gemini";
 
@@ -19,6 +19,16 @@ describe("precheck (deterministic)", () => {
     ["Will you reuse my content in your ads? I charge for usage rights", "ad_reuse"],
     ["Do you need whitelisting access?", "ad_reuse"],
   ])("out of brief: %s", (t, topic) => expect(precheck(t).outOfBrief).toBe(topic));
+  it("topics the brief covers are not out of brief", () => {
+    expect(precheck("I'd want exclusivity", ["exclusivity"]).outOfBrief).toBeNull();
+    expect(precheck("exclusivity and usage rights?", ["exclusivity"]).outOfBrief).toBe("ad_reuse");
+  });
+  it("withinBrief clears a covered model flag but keeps 'other'", () => {
+    const l = { intent: "out_of_brief", fee: null, out_of_brief: true, out_of_brief_topic: "exclusivity" } as const;
+    expect(withinBrief(l, ["exclusivity"])).toEqual({ intent: "unclear", fee: null, out_of_brief: false, out_of_brief_topic: null });
+    expect(withinBrief({ ...l, out_of_brief_topic: "other" }, ["exclusivity"])).toEqual({ ...l, out_of_brief_topic: "other" });
+    expect(withinBrief(l, [])).toEqual(l);
+  });
   it("plain yes is clean", () => expect(precheck("Yes, sounds good!")).toEqual({ optOut: false, outOfBrief: null }));
   it("strips quoted history", () => expect(stripQuoted("Yes!\n\nOn Mon, Glowleaf wrote:\n> Fee: Rs 10,000")).toBe("Yes!"));
 });

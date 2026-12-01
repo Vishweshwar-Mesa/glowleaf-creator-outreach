@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { now as clockNow } from "@/lib/clock";
 import { decide } from "@/lib/engine/rules";
-import { precheck, stripQuoted } from "@/lib/labeler/precheck";
+import { precheck, stripQuoted, topicsIn, withinBrief } from "@/lib/labeler/precheck";
 import type { Label } from "@/lib/labeler/schema";
 import type { Store } from "@/lib/store/types";
 import type { Invitation } from "@/lib/types";
@@ -72,7 +72,9 @@ export async function handleReply(store: Store, input: ReplyInput, opts: { sleep
   await mutate(store, inv.id, () => ({ last_inbound_at: now.toISOString() }));
 
   // 1) Deterministic pre-checks (never depend on the LLM).
-  const pre = precheck(text);
+  // Exclusivity / ad reuse are only out of brief when the invitation's own deliverables don't mention them.
+  const covered = topicsIn(`${inv.campaign}\n${inv.deliverables}`);
+  const pre = precheck(text, covered);
   let label: Label | null = null;
   let labeler = "precheck";
   let escalateReason: string | null = null;
@@ -83,7 +85,7 @@ export async function handleReply(store: Store, input: ReplyInput, opts: { sleep
     // 2) LLM labels (G-b). Invalid or failed → escalate.
     const r = await labelReply(store, text, { invitation_id: inv.id, manager_email: inv.manager_email, now }, opts);
     labeler = r.labeler;
-    if (r.ok) label = r.label;
+    if (r.ok) label = withinBrief(r.label, covered);
     else escalateReason = r.error === "ai_killed" ? "ai_killed" : r.error === "labeler_failed" ? "labeler_failed" : "labeler_invalid";
   }
 

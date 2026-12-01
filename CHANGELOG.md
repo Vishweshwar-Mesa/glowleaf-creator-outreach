@@ -2,6 +2,11 @@
 
 All changes, newest first. Each entry: **what** changed, **why**, **how**.
 
+## 2026-12-02 — Brief fixes: a deal needs a clear yes; brief-covered asks; AI Gateway
+- **What:** (1) An ask within max no longer confirms on its own: the creator gets "We can do Rs X: please confirm" (new `propose` action, status COUNTERED) and is CONFIRMED only on a clear yes. A clear yes that names a fee within max confirms at once. (2) Exclusivity / ad-reuse asks are escalated only if the invitation's own campaign/deliverables don't mention them. (3) New labeler route: Vercel AI Gateway (Gemini 3.8 Flash → 3.6 Flash) using the deployment's OIDC token, then direct Gemini, then OpenRouter, all tried within each attempt; 120 s overall deadline. (4) Labeler prompt separates "clear yes at a fee" from "names a rate".
+- **Why:** re-reading the Mesa brief: "A deal exists only when a creator has clearly said yes to a specific fee" and exclusivity/ad reuse go to the manager "if the brief doesn't mention it". Live replies were all escalating because Google returned 503/timeouts to the direct key and the OpenRouter key was invalid; the owner approved AI Gateway.
+- **How:** `lib/engine/rules.ts` (`propose`, `overMax`), `lib/services/actions.ts`, `lib/email/templates.ts` (`T.propose`), `lib/labeler/precheck.ts` (`topicsIn`, `withinBrief`), `lib/services/replies.ts`, `lib/labeler/openai-compat.ts`, `lib/labeler/gateway.ts`, `lib/services/cost.ts` (`providers()` chain). ADRs 0007 and 0008. 94 tests; local evals 24/24 (E02/E03/E20 updated, E23/E24 new).
+
 ## 2026-12-02 — Gemini 3.8 → 3.6 fallback and per-call timeout
 - **What:** the direct Gemini call tries `gemini-3.8-flash` and, on 503/429/500 or a 20 s timeout, immediately tries `gemini-3.6-flash`; the whole chain is still retried 1s/2s/4s (G-h), then escalated. The model actually used is logged per call; 3.6 Flash was added to the price table.
 - **Why:** the first live smoke test with the owner's Gemini key returned 503 "model is currently experiencing high demand" from 3.8 Flash on all 4 attempts, and each attempt was slow. The owner approved 3.6 or 3.8.

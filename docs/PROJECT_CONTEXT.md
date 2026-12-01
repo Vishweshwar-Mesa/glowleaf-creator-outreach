@@ -4,8 +4,8 @@
 
 ## Session handoff
 - **Current state:** see the latest entry in `CHANGELOG.md`; this block is updated in the same commit.
-- **Last change:** GEMINI_API_KEY set by the owner (key valid); direct Gemini now falls back 3.8 → 3.6 Flash on overload, with a 20 s timeout (2026-12-02).
-- **Next step (blocked on the owner):** (1) ✅ Supabase done; (2) set OPENROUTER_API_KEY (or GEMINI_API_KEY), RESEND_API_KEY, RESEND_FROM; (4) redeploy, then run `BASE_URL=https://glowleaf-creator-outreach-ten.vercel.app TICK_SECRET=<from .env.local> npm run evals`; (5) set up the pg_cron tick (docs/DEPLOYMENT.md) and the GitHub repo secrets APP_URL/TICK_SECRET.
+- **Last change:** brief fixes (2026-12-02): ask within max → "please confirm" email, deal only on a clear yes (ADR 0007); exclusivity/ad reuse already in the deliverables is not escalated; Vercel AI Gateway added as the first labeler route, then direct Gemini, then OpenRouter (ADR 0008).
+- **Next step:** pg_cron tick every minute in Supabase (approved by the owner); UI redesign with GSAP (requested); owner still to set `RESEND_FROM` and share the Mesa Excel template.
 - **Deploy facts:** Vercel team `vishu-mesa`, project `glowleaf-creator-outreach`. The local `.env.local` (gitignored) holds TICK_SECRET for evals. Deployment protection covers per-deployment URLs; the production alias is public.
 - **How to run (local, no keys needed):**
   ```bash
@@ -15,7 +15,7 @@
   npm run evals:local               # builds, starts the app on :3100 and runs evals/ against the sandbox API
   BASE_URL=https://<deployment> TICK_SECRET=... npm run evals   # evals against a deployed sandbox
   ```
-- **Env var names** (values live in Vercel / `.env.local`, never in git): `GEMINI_API_KEY` or `OPENROUTER_API_KEY` (ADR 0006), `RESEND_API_KEY`, `RESEND_FROM`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `TICK_SECRET`, `EMAIL_MODE` (`sandbox`|`live`), `REMINDER_AFTER_MIN` (40), `NO_RESPONSE_AFTER_MIN` (80), `HARD_STOP_MIN` (105), `DAILY_COST_ALERT_INR` (1000), `DAILY_COST_KILL_INR` (10000).
+- **Env var names** (values live in Vercel / `.env.local`, never in git): `AI_GATEWAY_API_KEY` (optional on Vercel, ADR 0008), `GEMINI_API_KEY`, `OPENROUTER_API_KEY` (ADR 0006), `RESEND_API_KEY`, `RESEND_FROM`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `TICK_SECRET`, `EMAIL_MODE` (`sandbox`|`live`), `REMINDER_AFTER_MIN` (40), `NO_RESPONSE_AFTER_MIN` (80), `HARD_STOP_MIN` (105), `DAILY_COST_ALERT_INR` (1000), `DAILY_COST_KILL_INR` (10000).
 - **Accounts:** GitHub `Vishweshwar-Mesa`, Vercel `vishweshwar-mesa`. Supabase: `glowleaf-outreach` (Vercel Marketplace integration, team vishu-mesa). Still to gather: Resend key + sender, OpenRouter (or Gemini) key, a creator test inbox, the manager inbox.
 
 ## Pre-build pack (Mesa Part A)

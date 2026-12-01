@@ -70,6 +70,7 @@ export type EmailKind =
   | "invite"
   | "reminder"
   | "counter"
+  | "propose"
   | "clarify"
   | "confirm"
   | "decline"

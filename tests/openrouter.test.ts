@@ -36,7 +36,7 @@ describe("OpenRouter labeler", () => {
     const { store } = await freshUpload();
     vi.stubGlobal("fetch", vi.fn(async () => ok('{"intent":"fee_request","fee":12000,"out_of_brief":false,"out_of_brief_topic":null}')));
     const r = await reply(store, "INV-001", "I'd do it for twelve thousand");
-    expect(r).toMatchObject({ status: "CONFIRMED", labeler: "openrouter:google/gemini-3.8-flash" });
+    expect(r).toMatchObject({ status: "COUNTERED", labeler: "openrouter:google/gemini-3.8-flash" });
     const [call] = await store.listAiCalls("2000-01-01");
     expect(call).toMatchObject({ model: "google/gemini-3.8-flash", input_tokens: 420, output_tokens: 30, ok: true });
     expect(call.cost_inr).toBeCloseTo(0.0005 * 88, 4);
@@ -47,6 +47,27 @@ describe("OpenRouter labeler", () => {
     const { store } = await freshUpload();
     vi.stubGlobal("fetch", vi.fn(async () => ok('{"intent":"accept","fee":50000,"out_of_brief":false,"out_of_brief_topic":null,"status":"CONFIRMED"}')));
     expect((await reply(store, "INV-001", "ok")).status).toBe("ESCALATED");
+  });
+});
+
+describe("provider chain", () => {
+  it("gateway failing falls through to the next route in the same attempt", async () => {
+    process.env.AI_GATEWAY_API_KEY = "gw-key";
+    process.env.OPENROUTER_API_KEY = "test-key";
+    try {
+      const { store } = await freshUpload();
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string) =>
+          url.includes("ai-gateway") ? new Response("busy", { status: 503 }) : ok('{"intent":"accept","fee":null,"out_of_brief":false,"out_of_brief_topic":null}'),
+        ),
+      );
+      const r = await reply(store, "INV-001", "yes");
+      expect(r).toMatchObject({ status: "CONFIRMED", labeler: "openrouter:google/gemini-3.8-flash" });
+      expect((await store.listEvents()).filter((e) => e.type === "ai_call_failed").map((e) => e.detail.provider)).toEqual(["gateway"]);
+    } finally {
+      delete process.env.AI_GATEWAY_API_KEY;
+    }
   });
 });
 

@@ -13,7 +13,7 @@ const CALL_TIMEOUT_MS = 20000;
 export const SYSTEM_PROMPT = `You label a creator's email reply to a brand collaboration invitation.
 Return JSON only, matching the schema. You do not negotiate, decide, or write emails.
 Fields:
-- intent: "accept" (clear yes to the offer, optionally naming a fee), "decline" (clear no), "fee_request" (asks for a different/higher fee or more money), "opt_out" (asks not to be emailed/contacted again), "out_of_brief" (asks about exclusivity, ad/usage rights, content reuse, whitelisting or anything beyond posting the agreed deliverables), "question" (asks a question without accepting or declining), "unclear" (anything else, gibberish, empty).
+- intent: "accept" (a clear, unconditional yes to doing it, either to the offer or at a fee they name, e.g. "yes, I'll do it for 12k"), "decline" (clear no), "fee_request" (names their rate or asks for a different fee without clearly committing, e.g. "my rate is 12k", "can you do 15k?"), "opt_out" (asks not to be emailed/contacted again), "out_of_brief" (asks about exclusivity, ad/usage rights, content reuse, whitelisting or anything beyond posting the agreed deliverables), "question" (asks a question without accepting or declining), "unclear" (anything else, gibberish, empty).
 - fee: the rupee amount the creator names for their own fee as an integer (e.g. "12k" -> 12000, "1.2 lakh" -> 120000), else null. Ignore follower/view counts.
 - out_of_brief: true if the reply raises exclusivity, ad reuse, usage rights or other terms beyond the brief.
 - out_of_brief_topic: "exclusivity", "ad_reuse", "other", or null.

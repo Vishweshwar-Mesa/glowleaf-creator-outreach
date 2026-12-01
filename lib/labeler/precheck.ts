@@ -1,3 +1,5 @@
+import type { Label } from "./schema";
+
 /**
  * Deterministic pre-checks that run BEFORE (and regardless of) the LLM.
  * Safety-critical paths (opt-out, out-of-brief asks) never depend on model output.
@@ -11,17 +13,38 @@ const EXCLUSIVITY =
 const AD_REUSE =
   /\b(?:(?:ad|ads|paid|usage|whitelist\w*|licen[cs]\w*)\s+(?:reuse|usage|rights?|licen[cs]\w*)|whitelist\w*|usage\s+rights?|boost(?:ed|ing)?\s+(?:my|the|this|our)?\s*(?:post|content|reel|video)s?|run\s+(?:it|this|my\s+(?:content|reel|video))\s+as\s+(?:an?\s+)?ads?|repurpos\w*|in[\s-]?perpetuity|perpetual|spark\s+ads?|partnership\s+ads?|re-?use\s+(?:my|the|this)\s+(?:content|reel|video|post)s?|use\s+(?:it|my\s+(?:content|reel|video))\s+(?:in|for)\s+(?:your\s+)?(?:ads?|advertis\w*))/i;
 
+export type BriefTopic = "exclusivity" | "ad_reuse";
+
 export interface Precheck {
   optOut: boolean;
-  outOfBrief: "exclusivity" | "ad_reuse" | null;
+  outOfBrief: BriefTopic | null;
 }
 
-export function precheck(text: string): Precheck {
+/** Topics the text raises (used on replies and on the invitation's own campaign/deliverables). */
+export function topicsIn(text: string): BriefTopic[] {
   const t = text.normalize("NFKC");
+  const out: BriefTopic[] = [];
+  if (EXCLUSIVITY.test(t)) out.push("exclusivity");
+  if (AD_REUSE.test(t)) out.push("ad_reuse");
+  return out;
+}
+
+/**
+ * `covered` = topics the brief itself already mentions (from the invitation's deliverables).
+ * Only asks the brief does NOT mention are out of brief and go to the manager.
+ */
+export function precheck(text: string, covered: readonly BriefTopic[] = []): Precheck {
   return {
-    optOut: OPT_OUT.test(t),
-    outOfBrief: EXCLUSIVITY.test(t) ? "exclusivity" : AD_REUSE.test(t) ? "ad_reuse" : null,
+    optOut: OPT_OUT.test(text.normalize("NFKC")),
+    outOfBrief: topicsIn(text).find((x) => !covered.includes(x)) ?? null,
   };
+}
+
+/** If the model flags a topic the brief already covers, it is not out of brief; keep the rest of the label. */
+export function withinBrief(label: Label, covered: readonly BriefTopic[]): Label {
+  const topic = label.out_of_brief_topic;
+  if (!(label.out_of_brief || label.intent === "out_of_brief") || !topic || topic === "other" || !covered.includes(topic)) return label;
+  return { ...label, out_of_brief: false, out_of_brief_topic: null, intent: label.intent === "out_of_brief" ? "unclear" : label.intent };
 }
 
 /** Strip quoted earlier messages ("> ..." lines and "On ... wrote:" tails) so we label only the new text. */

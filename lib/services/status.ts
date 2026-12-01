@@ -1,3 +1,4 @@
+import { gatewayAvailable } from "@/lib/labeler/gateway";
 import { getConfig, LIMITS } from "@/lib/config";
 import { dayStartIso, now as clockNow } from "@/lib/clock";
 import type { Store } from "@/lib/store/types";
@@ -69,6 +70,7 @@ export async function buildStatus(store: Store) {
 function keyDiagnostics(cfg: ReturnType<typeof getConfig>) {
   const check = (v: string | undefined, prefix: string) => ({ set: !!v, prefix_ok: !!v && v.trim().startsWith(prefix), trimmed: !!v && v === v.trim() });
   return {
+    gateway: { available: gatewayAvailable(), api_key: !!process.env.AI_GATEWAY_API_KEY },
     openrouter: check(cfg.OPENROUTER_API_KEY, "sk-or-"),
     gemini: check(cfg.GEMINI_API_KEY, "AIza"),
     resend: check(cfg.RESEND_API_KEY, "re_"),

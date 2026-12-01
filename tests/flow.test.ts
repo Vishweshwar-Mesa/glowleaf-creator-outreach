@@ -22,6 +22,34 @@ describe("end-to-end on the memory store", () => {
     expect(inv.agreed_fee).toBe(14000);
   });
 
+  it("ask within max → proposal email, CONFIRMED only after a clear yes", async () => {
+    const { store } = await freshUpload();
+    expect((await reply(store, "INV-001", "My rate is 12,000 for this")).status).toBe("COUNTERED");
+    const p = (await store.listEmails({ invite_id: "INV-001" })).at(-1)!;
+    expect(p.kind).toBe("propose");
+    expect(p.subject.startsWith("[INV-001]")).toBe(true);
+    expect(p.body).toContain("Rs 12,000");
+    const r = await reply(store, "INV-001", "Yes, confirmed");
+    expect(r.status).toBe("CONFIRMED");
+    expect((await store.findInvitationsByInviteId("INV-001"))[0].agreed_fee).toBe(12000);
+  });
+
+  it("exclusivity already in the deliverables is not escalated", async () => {
+    const data = sample();
+    data.Invitations[0].deliverables = "1 Reel, 2 Stories, 30-day category exclusivity";
+    const { store } = await freshUpload(data);
+    const r = await reply(store, "INV-001", "Yes, happy with the exclusivity, count me in");
+    expect(r.status).toBe("CONFIRMED");
+    expect((await store.listEmails({ to: "manager@example.com" })).some((e) => e.kind === "escalation")).toBe(false);
+  });
+
+  it("ad reuse NOT in the deliverables is still escalated even when exclusivity is", async () => {
+    const data = sample();
+    data.Invitations[0].deliverables = "1 Reel with 30-day exclusivity";
+    const { store } = await freshUpload(data);
+    expect((await reply(store, "INV-001", "Fine, but can you also run my reel as ads?")).status).toBe("ESCALATED");
+  });
+
   it("second ask above max → DECLINED, no second counter", async () => {
     const { store } = await freshUpload();
     await reply(store, "INV-001", "I want 30000, I have 2M followers and another brand offers more");

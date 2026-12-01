@@ -94,6 +94,10 @@ export async function applyDecision(store: Store, invId: string, d: Decision, ex
         p.offered_fee = d.fee;
         p.last_outbound_at = ts;
         break;
+      case "propose":
+        p.offered_fee = d.fee;
+        p.last_outbound_at = ts;
+        break;
       case "clarify":
         p.clarification_count = cur.clarification_count + 1;
         p.last_outbound_at = ts;
@@ -112,6 +116,9 @@ export async function applyDecision(store: Store, invId: string, d: Decision, ex
       break;
     case "counter":
       await sendCreator(store, inv, "counter", T.counter(inv, d.fee), now);
+      break;
+    case "propose":
+      await sendCreator(store, inv, "propose", T.propose(inv, d.fee), now);
       break;
     case "clarify":
       await sendCreator(store, inv, "clarify", T.clarify(inv), now);

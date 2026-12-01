@@ -27,6 +27,10 @@ export const T = {
     subject: `${prefix(i)} Our best offer: ${fmtFee(fee)}`,
     body: `Hi ${first(i.creator_name)},\n\nThank you for coming back to us. The most we can offer for this campaign is ${fmtFee(fee)}, and that is our final number.\n\n${brief(i)}\n\nReply "yes" to confirm at ${fmtFee(fee)}.${sig}`,
   }),
+  propose: (i: Inv, fee: number): Mail => ({
+    subject: `${prefix(i)} We can do ${fmtFee(fee)}: please confirm`,
+    body: `Hi ${first(i.creator_name)},\n\nThanks for coming back to us. We can do ${fmtFee(fee)} for this campaign.\n\n${brief(i)}\n\nReply "yes" to confirm at ${fmtFee(fee)}. Nothing is booked until you confirm.${sig}`,
+  }),
   clarify: (i: Inv): Mail => ({
     subject: `${prefix(i)} Quick check on your reply`,
     body: `Hi ${first(i.creator_name)},\n\nThanks for your reply. We weren't sure what you meant. Could you reply with a clear "yes" to confirm at ${fmtFee(i.offered_fee)}, tell us the fee you'd like, or let us know it's a no?\n\n${brief(i)}${sig}`,
