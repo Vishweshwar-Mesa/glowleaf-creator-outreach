@@ -2,6 +2,11 @@
 
 All changes, newest first. Each entry: **what** changed, **why**, **how**.
 
+## 2026-12-02 — Cost trends: rolling 30 days + flagged sample history
+- **What:** the Cost & quality page plots the last 30 IST days (spend per day, cumulative spend, calls per day) instead of the calendar month; `ai_calls.is_sample` (migration 0003); the seed backfills 29 earlier days of SAMPLE AI calls (weekday/weekend and campaign-wave shape, ~₹0.03 per call); `POST /api/admin/seed {"cost_history":true}` backfills only that, once. Sample rows carry a SAMPLE badge and the page says so.
+- **Why:** the owner wanted the cost page to show a trend; on 1 December a month-to-date series is a single point.
+- **How:** `app/api/cost/route.ts`, `app/cost/page.tsx`, `lib/services/seed.ts` (`seedCostHistory`), `app/api/admin/seed`. Today is never backfilled, so the alert (₹1,000) and kill switch (₹10,000) only ever count real calls (test in `tests/seed.test.ts`). 129 tests.
+
 ## 2026-12-02 — Multiple campaigns, creator bank, overview; pipeline fixes; user guide
 - **What:** (1) Data: `creators` (bank) and `campaigns` tables; invitations link one creator to one campaign, so a creator can be in several (migration 0002, ADR 0012). (2) Pages: **Overview** (KPIs, campaign cards with status bars and budgets, decisions waiting, latest emails), **Campaigns** (list with phase filter, New campaign from the bank, Upload roster), **Campaign** (header, ring, pipeline, emails, Add creators), **Creators** (search/filter, campaigns per creator, Add, Import .xlsx/.csv, Start campaign from selection), **Guide** (renders `docs/USER_GUIDE.md`: every page and button). (3) Pipeline: each lane scrolls inside a fixed height (no endless page); cards animate only when a status really changes (no re-animation on every poll); ring says "resolved". (4) Sample data: `POST /api/admin/seed` (TICK_SECRET) loads 24 fictional creators and 3 campaigns at different stages, all flagged SAMPLE; replaces the old single-campaign demo. (5) `public/roster-template.xlsx`.
 - **Why:** the owner runs several campaigns a month and asked for an overview, a campaigns page, per-campaign pages and a creator bank; the board was too long and glitchy (it had ~100 eval invitations in it and re-animated every 10 s); they asked for a document of every function and button.

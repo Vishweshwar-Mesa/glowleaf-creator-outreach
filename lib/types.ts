@@ -158,6 +158,8 @@ export interface AiCall {
   ok: boolean;
   invitation_id: string | null;
   created_at: string;
+  /** Seeded history for the cost trends (never today's, so it can't trip the alert or kill switch). */
+  is_sample?: boolean;
 }
 
 export interface Correction {

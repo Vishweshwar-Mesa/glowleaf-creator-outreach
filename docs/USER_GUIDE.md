@@ -51,10 +51,10 @@ Statuses: **Invited**, **Negotiating** (counter, proposal or clarification out),
 
 ## Cost & quality (`/cost`)
 - **Feedback loop:** corrections in the last 30 days, corrected replies stored as examples, replies labelled with examples today, offline labels today, correction rate against the 20% halt.
-- **Spend:** AI spend today and this month, calls, tokens, the burn meter (alert at ₹1,000 a day, AI stops at ₹10,000 a day), daily spend and the recent calls.
+- **Spend:** AI spend today and over the last 30 days (trend lines), calls, tokens, the burn meter (alert at ₹1,000 a day, AI stops at ₹10,000 a day), daily spend and the recent calls.
 
 ## Sample data
-Rows marked **SAMPLE** were seeded to show the product working: fictional creators with `@example.com` addresses, which are never emailed, even in live mode. Real creators you add or import are never marked.
+Rows marked **SAMPLE** were seeded to show the product working. On Cost & quality, earlier days include sample AI-call history so the trends have a shape; today's spend, the alert and the kill switch only ever count real calls. Sample creators are fictional with `@example.com` addresses, which are never emailed, even in live mode. Real creators you add or import are never marked.
 
 ## Live email
 In sandbox mode emails are stored and shown, not sent. Live mode sends through Resend and reads creators' email replies automatically; setup is in `docs/DEPLOYMENT.md` §7.

@@ -1,4 +1,7 @@
+import { randomUUID } from "node:crypto";
 import { getConfig } from "@/lib/config";
+import { dayStartIso, now as clockNow } from "@/lib/clock";
+import { costInr } from "@/lib/pricing";
 import type { Store } from "@/lib/store/types";
 import { createCampaign } from "./campaigns";
 import { addCreator } from "./creators";
@@ -108,5 +111,35 @@ export async function seedSample(store: Store, opts: { manager_email?: string } 
   await play(SERUM_REPLIES, SERUM);
   await createCampaign(store, { name: "Monsoon SPF 50 launch", product: "Daily Defence Gel Sunscreen SPF 50", deliverables: "1 Instagram Reel + 1 Story, sunscreen reapplication moment", post_deadline: "2026-12-28", manager_email: manager, budget_inr: 95000, creator_ids: pick(SPF) }, { sample: true });
   await play(SPF_REPLIES, SPF);
-  return { seeded: true, creators: ids.size, campaigns: 3 };
+  const history = await seedCostHistory(store);
+  return { seeded: true, creators: ids.size, campaigns: 3, sample_ai_calls: history };
+}
+
+/**
+ * 29 days of SAMPLE AI-call history before today (about 4 campaigns a month × 12-15 creators,
+ * 1-3 replies each), so the cost trends have a shape. Today is never touched: the alert and
+ * kill switch only ever see real calls.
+ */
+export async function seedCostHistory(store: Store, days = 29) {
+  const now = await clockNow(store);
+  const todayStart = Date.parse(dayStartIso(now));
+  let n = 0;
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let d = days; d >= 1; d--) {
+    const dayStart = todayStart - d * 86400000;
+    const weekday = new Date(dayStart + 330 * 60000).getUTCDay();
+    const base = weekday === 0 || weekday === 6 ? 4 : 14; // fewer replies at weekends
+    const wave = 1 + 0.6 * Math.sin((d / 7) * Math.PI); // campaign launches come in waves
+    const calls = Math.max(1, Math.round(base * wave * (0.6 + rnd() * 0.8)));
+    for (let k = 0; k < calls; k++) {
+      const at = new Date(dayStart + (9 + rnd() * 12) * 3600000); // 9:00-21:00 IST-ish
+      const model = rnd() < 0.85 ? "gemini-3.8-flash" : "gemini-3.6-flash";
+      const input = 380 + Math.round(rnd() * 260);
+      const output = 25 + Math.round(rnd() * 60);
+      await store.insertAiCall({ id: randomUUID(), model, input_tokens: input, output_tokens: output, cost_inr: costInr(model, input, output, at), ok: rnd() > 0.03, invitation_id: null, created_at: at.toISOString(), is_sample: true });
+      n++;
+    }
+  }
+  return n;
 }

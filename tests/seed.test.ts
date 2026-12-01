@@ -35,3 +35,20 @@ describe("sample data", () => {
     expect((await seedSample(store)).seeded).toBe(false);
   });
 });
+
+describe("sample cost history", () => {
+  it("backfills earlier days only, flagged, so today's alert and kill switch stay real", async () => {
+    const { seedCostHistory } = await import("@/lib/services/seed");
+    const { costSnapshot } = await import("@/lib/services/cost");
+    const { now } = await import("@/lib/clock");
+    const store = new MemoryStore();
+    setStore(store);
+    const n = await seedCostHistory(store);
+    expect(n).toBeGreaterThan(100);
+    const calls = await store.listAiCalls("2000-01-01");
+    expect(calls.every((c) => c.is_sample)).toBe(true);
+    const snap = await costSnapshot(store, await now(store));
+    expect(snap.calls_today).toBe(0);
+    expect(snap.spend_today_inr).toBe(0);
+  });
+});
