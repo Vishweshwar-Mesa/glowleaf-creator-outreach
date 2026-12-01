@@ -2,7 +2,9 @@ import type { FinalStatus, Invitation } from "@/lib/types";
 
 export const fmtFee = (n: number) => `Rs ${n.toLocaleString("en-IN")}`;
 const first = (name: string) => name.split(/\s+/)[0] || name;
-const sig = "\n\nWarm regards,\nGlowleaf Partnerships\n\nIf you'd rather not hear from us, reply STOP.";
+// Written like a person's note (spam filters score marketing-style templates and "unsubscribe" footers on
+// first contact). Opting out is still one word: "stop" or "not interested" (precheck), plus List-Unsubscribe.
+const sig = "\n\nThanks,\nGlowleaf Partnerships team\n\n(Not for you? Just reply \"stop\" and we won't email again.)";
 const prefix = (i: Pick<Invitation, "invite_id">) => `[${i.invite_id}]`;
 
 type Inv = Pick<Invitation, "invite_id" | "creator_name" | "campaign" | "deliverables" | "post_deadline" | "offered_fee">;
@@ -11,17 +13,16 @@ export interface Mail {
   body: string;
 }
 
-const brief = (i: Inv) =>
-  `Campaign: ${i.campaign}\nDeliverables: ${i.deliverables}\nPost by: ${i.post_deadline}`;
+const brief = (i: Inv) => `What we'd need: ${i.deliverables}, posted by ${i.post_deadline}.`;
 
 export const T = {
   invite: (i: Inv): Mail => ({
-    subject: `${prefix(i)} Collaboration invite from Glowleaf: ${i.campaign}`,
-    body: `Hi ${first(i.creator_name)},\n\nWe'd love to work with you on our ${i.campaign} campaign.\n\n${brief(i)}\nFee: ${fmtFee(i.offered_fee)}\n\nReply "yes" to confirm at ${fmtFee(i.offered_fee)}, or tell us your fee if it's different.${sig}`,
+    subject: `${prefix(i)} ${i.campaign}: would you like to work with us?`,
+    body: `Hi ${first(i.creator_name)},\n\nI'm writing from Glowleaf, a skincare brand in Mumbai. We've enjoyed your content and would like to work with you on ${i.campaign}.\n\n${brief(i)} We'd pay ${fmtFee(i.offered_fee)} for it.\n\nIf that works for you, just reply "yes". If you usually charge something different, reply with your fee and we'll get back to you.${sig}`,
   }),
   reminder: (i: Inv): Mail => ({
-    subject: `${prefix(i)} Reminder: Glowleaf collaboration (${i.campaign})`,
-    body: `Hi ${first(i.creator_name)},\n\nJust following up on our invitation. Our offer is ${fmtFee(i.offered_fee)}.\n\n${brief(i)}\n\nA quick "yes" confirms it. If we don't hear back, we'll close this invitation.${sig}`,
+    subject: `${prefix(i)} Following up: ${i.campaign}`,
+    body: `Hi ${first(i.creator_name)},\n\nJust checking you saw my note about ${i.campaign}. ${brief(i)} The fee is ${fmtFee(i.offered_fee)}.\n\nA quick "yes" is all we need. If we don't hear back, I'll close this one and won't follow up again.${sig}`,
   }),
   counter: (i: Inv, fee: number): Mail => ({
     subject: `${prefix(i)} Our best offer: ${fmtFee(fee)}`,

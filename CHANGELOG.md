@@ -2,6 +2,11 @@
 
 All changes, newest first. Each entry: **what** changed, **why**, **how**.
 
+## 2026-12-02 — Creator emails written like a person's note
+- **What:** invite and reminder rewritten in a first-person, conversational voice ("I'm writing from Glowleaf, a skincare brand in Mumbai… We'd pay Rs X… just reply yes"); subjects "[INV-xxx] <campaign>: would you like to work with us?" and "[INV-xxx] Following up: <campaign>"; footer "(Not for you? Just reply "stop"…)" instead of an unsubscribe-style line. Same facts: fee, deliverables, deadline, how to reply.
+- **Why:** first-contact emails were landing in spam; marketing-template phrasing ("Collaboration invite", "Fee:", "reply STOP") is a content signal, on top of the sender fixes in the previous entry.
+- **How:** `lib/email/templates.ts`. 142 tests, local evals 58/58 (E52 tone rubric still passes).
+
 ## 2026-12-02 — Gmail deliverability: personal sender name, plain body, unsubscribe header, spaced sends
 - **What:** live Gmail emails now come from "<manager's name> (Glowleaf)" instead of a brand-only name; the body is sent as plain 8-bit text (was base64); creator emails carry `List-Unsubscribe: <mailto:…?subject=STOP>` and a Date header; sends are spaced 2.5 s apart.
 - **Why:** the first live invites (3, all accepted by Gmail) landed in recipients' spam. DNS for the sending Workspace domain checked: SPF (include:_spf.google.com), DKIM (google._domainkey) and DMARC are all published, so authentication is not the cause; the signals were a brand display name on a personal school address, scam-like first-contact "collaboration + fee" content, base64 bodies and identical mails in the same second.
