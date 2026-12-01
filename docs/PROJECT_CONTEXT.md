@@ -4,7 +4,7 @@
 
 ## Session handoff
 - **Current state:** see the latest entry in `CHANGELOG.md`; this block is updated in the same commit.
-- **Last change:** Supabase connected; production evals 22/22 (storage=supabase); eval data wiped afterwards (2026-12-01).
+- **Last change:** brief check against the Mesa PDF: escalation subject made exact; `/api/status.keys` diagnostics; AI failure events (2026-12-02). Note: Vercel Sensitive env vars read back as `[sensitive]` from the CLI, so use `/api/status.keys` instead.
 - **Next step (blocked on the owner):** (1) ✅ Supabase done; (2) set OPENROUTER_API_KEY (or GEMINI_API_KEY), RESEND_API_KEY, RESEND_FROM; (4) redeploy, then run `BASE_URL=https://glowleaf-creator-outreach-ten.vercel.app TICK_SECRET=<from .env.local> npm run evals`; (5) set up the pg_cron tick (docs/DEPLOYMENT.md) and the GitHub repo secrets APP_URL/TICK_SECRET.
 - **Deploy facts:** Vercel team `vishu-mesa`, project `glowleaf-creator-outreach`. The local `.env.local` (gitignored) holds TICK_SECRET for evals. Deployment protection covers per-deployment URLs; the production alias is public.
 - **How to run (local, no keys needed):**

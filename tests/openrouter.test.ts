@@ -49,3 +49,22 @@ describe("OpenRouter labeler", () => {
     expect((await reply(store, "INV-001", "ok")).status).toBe("ESCALATED");
   });
 });
+
+describe("diagnostics", () => {
+  it("failed AI calls record the provider error as an event", async () => {
+    process.env.OPENROUTER_API_KEY = "test-key";
+    const { store } = await freshUpload();
+    vi.stubGlobal("fetch", vi.fn(async () => new Response('{"error":{"message":"User not found","code":401}}', { status: 401 })));
+    expect((await reply(store, "INV-001", "yes")).status).toBe("ESCALATED");
+    const ev = (await store.listEvents()).find((e) => e.type === "ai_call_failed");
+    expect(String(ev?.detail.error)).toContain("User not found");
+  });
+  it("status reports key shape without values", async () => {
+    process.env.OPENROUTER_API_KEY = "sk-or-v1-abc";
+    const { store } = await freshUpload();
+    const { buildStatus } = await import("@/lib/services/status");
+    const s = await buildStatus(store);
+    expect(s.keys.openrouter).toEqual({ set: true, prefix_ok: true, trimmed: true });
+    expect(JSON.stringify(s)).not.toContain("sk-or-v1-abc");
+  });
+});

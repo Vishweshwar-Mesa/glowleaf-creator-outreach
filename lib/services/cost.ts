@@ -108,6 +108,15 @@ export async function labelReply(
         return raw;
       } catch (e) {
         await log(store, provider.model, 0, 0, null, false, ctx);
+        // Record why (provider error text, truncated; it never contains our key).
+        await store.insertEvent({
+          id: randomUUID(),
+          invitation_id: ctx.invitation_id,
+          upload_id: null,
+          type: "ai_call_failed",
+          detail: { provider: provider.name, error: (e instanceof Error ? e.message : String(e)).slice(0, 300) },
+          created_at: ctx.now.toISOString(),
+        });
         throw e;
       }
     },

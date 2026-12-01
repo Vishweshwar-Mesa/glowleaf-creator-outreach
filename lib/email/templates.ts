@@ -55,7 +55,7 @@ export const T = {
 
 export const M = {
   escalation: (i: Invitation, reason: string, excerpt: string): Mail => ({
-    subject: `ESCALATION [${i.invite_id}] ${reasonText(reason)}: ${i.creator_name}`,
+    subject: `ESCALATION [${i.invite_id}]`, // exact format from the brief; details are in the body
     body: `${i.invite_id} needs your decision. Nothing has been agreed or refused.\n\nCreator: ${i.creator_name} <${i.creator_email}> (${i.creator_id})\nCampaign: ${i.campaign}\nReason: ${reasonText(reason)}\nCurrent offer on the table: ${fmtFee(i.offered_fee)} (approved max ${fmtFee(i.max_fee)})\n\nCreator's message:\n${quote(excerpt)}\n\nThe creator has been told you will reply directly. Please reply to them from your own inbox.`,
   }),
   summary: (lines: string[]): Mail => ({

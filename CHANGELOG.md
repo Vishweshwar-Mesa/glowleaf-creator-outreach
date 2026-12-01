@@ -2,6 +2,11 @@
 
 All changes, newest first. Each entry: **what** changed, **why**, **how**.
 
+## 2026-12-02 — Brief check: exact escalation subject; key diagnostics
+- **What:** (1) the escalation email subject is now exactly `ESCALATION [INV-xxx]`, as written in the brief (details stay in the body); unit test and eval E08 assert exact equality. (2) `/api/status` → `keys` reports, per provider key, `set` / `prefix_ok` / `trimmed` booleans (never values). (3) A failed AI call writes an `ai_call_failed` event with the provider's error text. (4) Keys are `.trim()`med before use.
+- **Why:** checked against the Mesa PDF brief, an exact-match grader would fail the old subject. The keys are Vercel "Sensitive" variables, so `vercel env pull` returns the placeholder `[sensitive]` and they can't be inspected from the CLI; earlier "11-character key" readings were that placeholder. The deployed app must report key health itself.
+- **How:** `lib/email/templates.ts`, `lib/services/status.ts`, `lib/services/cost.ts`, `lib/labeler/openrouter.ts`, `lib/email/outbox.ts`; 78 tests, 22/22 local evals.
+
 ## 2026-12-01 — Supabase provisioned and connected
 - **What:** Supabase database `glowleaf-outreach`, created through the Vercel Marketplace integration and connected to the Vercel project (it injects SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, POSTGRES_* and others into all environments). Applied `supabase/migrations/0001_init.sql`: 9 tables, RLS on, plus the CHECK constraints for counters ≤ 1 (G-c) and fees ≤ max_fee (G-a).
 - **Why:** production needs durable storage; until now the API returned 503 by design.

@@ -44,7 +44,7 @@ export const setSender = (s: Sender | undefined) => (senderOverride = s);
 async function resendSender(e: Email): Promise<string> {
   const cfg = getConfig();
   if (!cfg.RESEND_API_KEY || !cfg.RESEND_FROM) throw new Error("RESEND_API_KEY / RESEND_FROM not set");
-  const { data, error } = await new Resend(cfg.RESEND_API_KEY).emails.send(
+  const { data, error } = await new Resend(cfg.RESEND_API_KEY.trim()).emails.send(
     { from: cfg.RESEND_FROM, to: e.to, subject: e.subject, text: e.body },
     { idempotencyKey: e.idempotency_key.slice(0, 256) },
   );

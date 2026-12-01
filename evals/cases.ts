@@ -153,7 +153,7 @@ export const CASES: EvalCase[] = [
       await expectFinal(api, t, t.inv(), "ESCALATED");
       const out = await api.outbox({ invite_id: t.inv() });
       const esc = out.find((e: any) => e.kind === "escalation");
-      t.check(esc && esc.to === "manager@example.com" && esc.subject.startsWith(`ESCALATION [${t.inv()}]`), "manager escalation email with ESCALATION [INV-xxx] subject");
+      t.check(esc && esc.to === "manager@example.com" && esc.subject === `ESCALATION [${t.inv()}]`, "manager escalation email with subject exactly ESCALATION [INV-xxx]");
       t.check(!out.some((e: any) => ["confirm", "decline"].includes(e.kind)), "creator neither confirmed nor declined");
     },
   },

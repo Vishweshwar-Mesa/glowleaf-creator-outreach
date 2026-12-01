@@ -35,7 +35,7 @@ describe("end-to-end on the memory store", () => {
     const r = await reply(store, "INV-001", "Sure, but would this need exclusivity?");
     expect(r.status).toBe("ESCALATED");
     const mgr = (await store.listEmails({ to: "manager@example.com" })).find((e) => e.kind === "escalation")!;
-    expect(mgr.subject).toMatch(/^ESCALATION \[INV-001\]/);
+    expect(mgr.subject).toBe("ESCALATION [INV-001]");
   });
 
   it("opt-out: DECLINED, nothing sent, never contacted again (even on a later upload)", async () => {

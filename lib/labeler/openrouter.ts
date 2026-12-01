@@ -20,7 +20,7 @@ export async function callOpenRouter(apiKey: string, reply: string, fetchFn: Fet
   const res = await fetchFn(URL, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${apiKey}`,
+      Authorization: `Bearer ${apiKey.trim()}`,
       "Content-Type": "application/json",
       "X-Title": "Glowleaf Creator Outreach",
     },

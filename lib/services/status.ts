@@ -26,6 +26,8 @@ export async function buildStatus(store: Store) {
     model: cost.model,
     commit: process.env.VERCEL_GIT_COMMIT_SHA || process.env.APP_COMMIT_SHA || null,
     now: now.toISOString(),
+    // Key diagnostics: booleans only, never values (Sensitive env vars cannot be read back from Vercel).
+    keys: keyDiagnostics(cfg),
     timers_min: { reminder: cfg.REMINDER_AFTER_MIN, no_response: cfg.NO_RESPONSE_AFTER_MIN, hard_stop: cfg.HARD_STOP_MIN },
     halted,
     corrections: corr,
@@ -61,5 +63,17 @@ export async function buildStatus(store: Store) {
         created_at: i.created_at,
         closed_at: i.closed_at,
       })),
+  };
+}
+
+function keyDiagnostics(cfg: ReturnType<typeof getConfig>) {
+  const check = (v: string | undefined, prefix: string) => ({ set: !!v, prefix_ok: !!v && v.trim().startsWith(prefix), trimmed: !!v && v === v.trim() });
+  return {
+    openrouter: check(cfg.OPENROUTER_API_KEY, "sk-or-"),
+    gemini: { set: !!cfg.GEMINI_API_KEY },
+    resend: check(cfg.RESEND_API_KEY, "re_"),
+    resend_from: { set: !!cfg.RESEND_FROM },
+    supabase: { set: !!cfg.SUPABASE_URL && !!cfg.SUPABASE_SERVICE_ROLE_KEY },
+    tick_secret: { set: !!cfg.TICK_SECRET },
   };
 }
