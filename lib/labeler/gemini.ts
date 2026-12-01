@@ -1,5 +1,5 @@
 import { GoogleGenAI, ThinkingLevel } from "@google/genai";
-import { PermanentError } from "@/lib/retry";
+import { PermanentError, RateLimitError } from "@/lib/retry";
 
 export const GEMINI_MODEL = "gemini-3.8-flash";
 /** Tried in order; on overload (503/429/500) or timeout the next model is tried at once. */
@@ -41,8 +41,16 @@ export interface GeminiRaw {
 /** 4xx other than 408/429 (bad key, bad request, model not found) will not improve on retry → escalate now. */
 export function toLabelerError(e: unknown): Error {
   const status = typeof e === "object" && e && "status" in e ? Number((e as { status: unknown }).status) : NaN;
-  const msg = `gemini ${Number.isFinite(status) ? status : "error"}: ${(e instanceof Error ? e.message : String(e)).slice(0, 200)}`;
+  const full = e instanceof Error ? e.message : String(e);
+  const msg = `gemini ${Number.isFinite(status) ? status : "error"}: ${full.slice(0, 200)}`;
+  if (status === 429) return new RateLimitError(msg, retryAfterMs(full));
   return status >= 400 && status < 500 && status !== 408 && status !== 429 ? new PermanentError(msg) : new Error(msg);
+}
+
+/** Google puts the wait in the error ("retry in 21.5s" / "retryDelay": "21s"); default 20 s. */
+export function retryAfterMs(text: string): number {
+  const m = text.match(/retry in ([\d.]+)\s*s/i) ?? text.match(/"retryDelay"\s*:\s*"([\d.]+)s"/);
+  return m ? Math.ceil(Number(m[1]) * 1000) : 20_000;
 }
 
 async function callModel(ai: GoogleGenAI, model: string, reply: string): Promise<GeminiRaw> {

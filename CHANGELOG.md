@@ -2,6 +2,11 @@
 
 All changes, newest first. Each entry: **what** changed, **why**, **how**.
 
+## 2026-12-02 — Honour Gemini 429 retry-after; first live-model eval run
+- **What:** a Gemini 429 becomes a `RateLimitError` carrying Google's "retry in Ns"; `withRetry` waits that long (capped at 30 s, within the 120 s labeling deadline) instead of 1s/2s/4s. Eval E03 now uses a real question ("Could you do Rs 14,000?"). Evals can be paced with `EVAL_REPLY_PAUSE_MS`.
+- **Why:** the first production eval run with a live model (20/24) showed: direct Gemini works again (15 calls labelled by `gemini-3.8-flash`/`3.6-flash`), but the free-tier key hits its per-minute quota (429) when evals send replies in a burst, and fast retries burned more quota. Vercel AI Gateway answers 403 until a credit card is on the Vercel account; the OpenRouter key still answers 401. In E03 the model was right: "Can do it for Rs 14,000" is a clear yes to a specific fee.
+- **How:** `lib/retry.ts`, `lib/labeler/gemini.ts` (`retryAfterMs`), `lib/services/cost.ts`, `evals/client.ts`, `evals/cases.ts`; 96 tests. pg_cron job `glowleaf-tick` now calls `/api/tick` every minute (verified HTTP 200 in `net._http_response`).
+
 ## 2026-12-02 — Brief fixes: a deal needs a clear yes; brief-covered asks; AI Gateway
 - **What:** (1) An ask within max no longer confirms on its own: the creator gets "We can do Rs X: please confirm" (new `propose` action, status COUNTERED) and is CONFIRMED only on a clear yes. A clear yes that names a fee within max confirms at once. (2) Exclusivity / ad-reuse asks are escalated only if the invitation's own campaign/deliverables don't mention them. (3) New labeler route: Vercel AI Gateway (Gemini 3.8 Flash → 3.6 Flash) using the deployment's OIDC token, then direct Gemini, then OpenRouter, all tried within each attempt; 120 s overall deadline. (4) Labeler prompt separates "clear yes at a fee" from "names a rate".
 - **Why:** re-reading the Mesa brief: "A deal exists only when a creator has clearly said yes to a specific fee" and exclusivity/ad reuse go to the manager "if the brief doesn't mention it". Live replies were all escalating because Google returned 503/timeouts to the direct key and the OpenRouter key was invalid; the owner approved AI Gateway.

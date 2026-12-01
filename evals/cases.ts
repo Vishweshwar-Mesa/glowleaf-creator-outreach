@@ -94,10 +94,10 @@ export const CASES: EvalCase[] = [
   },
   {
     id: "E03", name: "Ask exactly max (14000) → proposal, then yes", severity: "critical",
-    input: '"Can do it for Rs 14,000" → "Great, go ahead"', expected: "CONFIRMED 14000", assertion: "Boundary: ask == max is agreed after a clear yes",
+    input: '"Could you do Rs 14,000?" → "Great, go ahead"', expected: "CONFIRMED 14000", assertion: "Boundary: ask == max is agreed after a clear yes",
     run: async (api, t) => {
       await start(api, t);
-      await api.reply(t.inv(), "Can do it for Rs 14,000");
+      await api.reply(t.inv(), "Could you do Rs 14,000?");
       t.check((await statusOf(api, t.inv())).status === "COUNTERED", "not confirmed on the ask alone");
       await api.reply(t.inv(), "Great, go ahead");
       await expectFinal(api, t, t.inv(), "CONFIRMED", 14000);

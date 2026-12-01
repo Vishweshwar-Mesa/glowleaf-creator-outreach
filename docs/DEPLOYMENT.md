@@ -31,7 +31,7 @@ The Vercel Hobby plan only allows daily cron, so pick one:
       headers := jsonb_build_object('Authorization', 'Bearer <TICK_SECRET>', 'Content-Type', 'application/json'),
       body := '{}'::jsonb) $$);
   ```
-  (The secret then lives in the Supabase DB, not in git.)
+  (The secret then lives in the Supabase DB, not in git.) **Done 2026-12-02:** job `glowleaf-tick` is active on the production database; check runs with `select status_code, created from net._http_response order by id desc limit 5`.
 - **GitHub Actions** `.github/workflows/tick.yml` (every 5 min, best effort) using repo secrets `APP_URL` and `TICK_SECRET`.
 - Plus the **lazy tick**: `GET /api/status` and `POST /api/replies` run due timers too, so state advances whenever anyone looks.
 

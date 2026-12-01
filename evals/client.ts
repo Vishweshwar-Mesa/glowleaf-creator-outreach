@@ -35,8 +35,12 @@ export function makeApi(base: string, tickSecret: string): Api {
       fd.append("file", new Blob([buf]), name);
       return call("/api/upload", { method: "POST", body: fd });
     },
-    reply: async (invite_id, body, extra = {}) =>
-      (await call("/api/replies", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ invite_id, body, ...extra }) })).body,
+    reply: async (invite_id, body, extra = {}) => {
+      // Free-tier model keys allow only a few calls a minute: EVAL_REPLY_PAUSE_MS spaces replies out.
+      const pause = Number(process.env.EVAL_REPLY_PAUSE_MS || 0);
+      if (pause) await new Promise((r) => setTimeout(r, pause));
+      return (await call("/api/replies", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ invite_id, body, ...extra }) })).body;
+    },
     tick: async (advance_minutes = 0) => {
       const r = await call("/api/tick", {
         method: "POST",

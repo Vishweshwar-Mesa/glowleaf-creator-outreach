@@ -9,7 +9,7 @@ import { callGateway, GATEWAY_MODELS, gatewayAvailable } from "@/lib/labeler/gat
 import { heuristicLabel } from "@/lib/labeler/heuristic";
 import { parseLabel, type LabelResult } from "@/lib/labeler/schema";
 import { costInr } from "@/lib/pricing";
-import { PermanentError, withRetry } from "@/lib/retry";
+import { MAX_RETRY_AFTER_MS, PermanentError, RateLimitError, withRetry } from "@/lib/retry";
 
 /** Stop retrying after this long so a slow provider day still ends in an escalation, not a hung request. */
 const LABEL_DEADLINE_MS = 120_000;
@@ -130,6 +130,7 @@ export async function labelReply(
       // One attempt = each route once, in order. Only if every route fails does the attempt fail.
       let allPermanent = true;
       let lastMsg = "no provider";
+      let waitMs = 0;
       for (const p of chain) {
         if (Date.now() > deadline) throw new PermanentError(`labeler deadline passed; last error: ${lastMsg}`);
         try {
@@ -140,6 +141,7 @@ export async function labelReply(
         } catch (e) {
           lastMsg = (e instanceof Error ? e.message : String(e)).slice(0, 300);
           if (!(e instanceof PermanentError)) allPermanent = false;
+          if (e instanceof RateLimitError) waitMs = Math.max(waitMs, e.retryAfterMs);
           await log(store, p.model, 0, 0, null, false, ctx);
           // Record why (provider error text, truncated; it never contains our key).
           await store.insertEvent({
@@ -152,7 +154,10 @@ export async function labelReply(
           });
         }
       }
-      throw allPermanent ? new PermanentError(lastMsg) : new Error(lastMsg);
+      if (allPermanent) throw new PermanentError(lastMsg);
+      // Rate-limited: wait as asked, unless that would pass the deadline (then give up now and escalate).
+      if (waitMs && Date.now() + Math.min(waitMs, MAX_RETRY_AFTER_MS) > deadline) throw new PermanentError(`rate limited past deadline: ${lastMsg}`);
+      throw waitMs ? new RateLimitError(lastMsg, waitMs) : new Error(lastMsg);
     },
     { sleep: opts.sleep },
   );

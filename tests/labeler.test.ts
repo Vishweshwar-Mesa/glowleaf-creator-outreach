@@ -57,7 +57,7 @@ describe("label schema (G-b)", () => {
   it("system prompt contains no fee limits", () => expect(SYSTEM_PROMPT).not.toMatch(/max_fee|14000|maximum fee|budget/i));
 });
 
-import { toLabelerError } from "@/lib/labeler/gemini";
+import { retryAfterMs, toLabelerError } from "@/lib/labeler/gemini";
 import { PermanentError } from "@/lib/retry";
 describe("gemini error mapping (G-h)", () => {
   it("bad key / bad request are permanent; 429 and 5xx retry", () => {
@@ -65,5 +65,22 @@ describe("gemini error mapping (G-h)", () => {
     expect(toLabelerError(Object.assign(new Error("denied"), { status: 403 }))).toBeInstanceOf(PermanentError);
     expect(toLabelerError(Object.assign(new Error("slow down"), { status: 429 }))).not.toBeInstanceOf(PermanentError);
     expect(toLabelerError(Object.assign(new Error("oops"), { status: 503 }))).not.toBeInstanceOf(PermanentError);
+  });
+});
+
+describe("rate limits", () => {
+  it("reads Google's retry delay from a 429", () => {
+    expect(retryAfterMs("Quota exceeded. Please retry in 21.5s.")).toBe(21500);
+    expect(retryAfterMs('"retryDelay": "40s"')).toBe(40000);
+    expect(retryAfterMs("nothing")).toBe(20000);
+  });
+  it("429 becomes a RateLimitError that withRetry waits out (capped at 30 s)", async () => {
+    const { RateLimitError, withRetry } = await import("@/lib/retry");
+    const e = toLabelerError(Object.assign(new Error("quota, retry in 12s"), { status: 429 }));
+    expect(e).toBeInstanceOf(RateLimitError);
+    const waits: number[] = [];
+    let n = 0;
+    await withRetry(async () => { if (n++ === 0) throw new RateLimitError("x", 90_000); return 1; }, { sleep: async (ms) => { waits.push(ms); } });
+    expect(waits).toEqual([30_000]);
   });
 });
