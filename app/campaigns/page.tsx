@@ -1,5 +1,6 @@
 "use client";
-import { Suspense, useState } from "react";
+import { Suspense, useRef, useState } from "react";
+import { useEnter } from "@/components/motion";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { FileUp, Plus } from "lucide-react";
@@ -22,6 +23,8 @@ function CampaignsInner() {
   const [uploading, setUploading] = useState(false);
   const [phase, setPhase] = useState<(typeof PHASES)[number]>("All");
   const list = (data?.campaigns ?? []).filter((c) => phase === "All" || c.phase === phase);
+  const table = useRef<HTMLTableSectionElement>(null);
+  useEnter(table, "[data-row]", !!data);
 
   return (
     <div className="flex flex-col gap-5">
@@ -58,9 +61,9 @@ function CampaignsInner() {
                 <th className="px-5 py-2.5 font-medium">Post by</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody ref={table}>
               {list.map((c) => (
-                <tr key={c.id} className="border-b border-border last:border-0 hover:bg-muted/40">
+                <tr key={c.id} data-row className="border-b border-border last:border-0 hover:bg-muted/40">
                   <td className="px-5 py-3">
                     <Link href={`/campaigns/${c.id}`} className="font-medium underline-offset-4 hover:underline">{c.name}</Link> {c.is_sample && <SampleBadge />}
                     <div className="max-w-xs truncate text-xs text-muted-foreground">{c.product || c.deliverables}</div>

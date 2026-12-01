@@ -1,0 +1,13 @@
+# ADR 0014: A separate live copy; email through the manager's Gmail via Google OAuth
+- **Status:** accepted (2026-12-02)
+- **Context:** The owner wants real campaigns with real email from their Mesa Google account. The graded app must stay open (no login) and keep its sample data and evals; real creators' data must not sit on a public link.
+- **Decision:**
+  - **Two copies, one codebase.** Vercel project `glowleaf-creator-outreach` (graded, sandbox, open) and `glowleaf-outreach-live` (live, login). Same GitHub repo and commit; behaviour differs only by env vars.
+  - **One Supabase database, two schemas.** The free plan allows two projects and both are used, so the live copy uses schema `live` (`SUPABASE_SCHEMA=live`), exposed to the API, readable only by the service role (anon gets "permission denied").
+  - **Google OAuth (authorization code, server side, no SDK)** with scopes `openid email profile gmail.send gmail.readonly`. `access_type=offline` + `prompt=consent` for a refresh token, stored **encrypted (AES-256-GCM, key from AUTH_SECRET)** in `settings.gmail_connection`. Only `ALLOWED_EMAILS` may sign in. The same sign-in starts a 7-day session (HMAC-signed cookie).
+  - **Login gate** in `proxy.ts` when `REQUIRE_LOGIN=true`: pages redirect to `/login`, APIs answer 401; `/api/tick`, `/api/inbound`, `/api/admin/*` keep their own secrets.
+  - **Sending:** the outbox (still the only path, G-a/G-d/G-f/G-j) sends through the Gmail API as "Glowleaf Partnerships <manager>", follow-ups in the same Gmail thread, each with an `X-Glowleaf-Outbound` header.
+  - **Receiving:** the minute cron's `/api/tick` polls the inbox (read-only, last 3 days), skips our own messages and the manager's ESCALATION/summary threads, and passes replies with `[INV-xxx]` to the normal reply path. Only the invitation's creator address is accepted; `name+tag@` test creators match replies from `name@`.
+  - Creator emails end with "If you'd rather not hear from us, reply STOP"; a bare STOP/unsubscribe is an opt-out.
+- **Why Gmail OAuth, not Resend:** no domain needed, replies land in a real inbox, Gmail sends up to ~2,000/day on Workspace, and it follows the course rule "use OAuth, not raw keys, for write access to Gmail".
+- **Consequences:** an External OAuth app in Testing mode must be reconnected every 7 days (Settings shows the error and a Reconnect button); an Internal app on the Mesa Workspace has no expiry. If Google revokes consent, sends fail → the invitation escalates (G-h) and Settings shows the reason.

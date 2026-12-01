@@ -14,6 +14,8 @@ export interface ReceivedEmail {
 
 /** "Riya Kapoor <riya@example.com>" → "riya@example.com" */
 export const bareAddress = (from: string) => (from.match(/<([^>]+)>/)?.[1] ?? from).trim().toLowerCase();
+/** "name+aisha@x.com" → "name@x.com": a reply typed from the main inbox still matches a "+" test creator. */
+const unplus = (a: string) => a.replace(/\+[^@]*@/, "@");
 
 const htmlToText = (html: string) =>
   html
@@ -48,9 +50,11 @@ export async function handleInbound(store: Store, email: ReceivedEmail): Promise
     return { httpStatus: 200, ignored: reason };
   };
   if (!inviteId) return log("no [INV-xxx] in subject");
+  if (/ESCALATION \[|Creator outreach summary|^\s*(re:\s*)*Creator outreach:/i.test(email.subject)) return log("manager email thread, not a creator reply");
   const candidates = await store.findInvitationsByInviteId(inviteId);
   if (!candidates.length) return log(`unknown invitation ${inviteId}`);
-  if (!candidates.some((c) => c.creator_email === from)) return log("sender is not this invitation's creator");
+  const match = candidates.find((c) => c.creator_email === from) ?? candidates.find((c) => unplus(c.creator_email) === unplus(from));
+  if (!match) return log("sender is not this invitation's creator");
   const body = email.text?.trim() || (email.html ? htmlToText(email.html) : "");
-  return handleReply(store, { invite_id: inviteId, subject: email.subject, from, body, message_id: email.message_id || email.id });
+  return handleReply(store, { invite_id: inviteId, subject: email.subject, from: match.creator_email, body, message_id: email.message_id || email.id });
 }

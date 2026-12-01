@@ -1,5 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { Resend } from "resend";
+import { buildRaw, sendGmail } from "@/lib/google/gmail";
+import { getStore } from "@/lib/store";
+import { accessToken } from "@/lib/services/gmail-connection";
 import { getConfig, LIMITS } from "@/lib/config";
 import { dayStartIso } from "@/lib/clock";
 import { withRetry } from "@/lib/retry";
@@ -42,6 +45,17 @@ export const isReservedAddress = (addr: string) => /@(?:[^@]*\.)?example\.(?:com
 let senderOverride: Sender | undefined;
 /** Tests only. */
 export const setSender = (s: Sender | undefined) => (senderOverride = s);
+
+/** Gmail (manager's account via OAuth): follow-ups go into the same Gmail thread as the invite. */
+async function gmailSender(e: Email): Promise<string> {
+  const store = getStore();
+  const { token, email } = await accessToken(store);
+  const prior = e.invitation_id ? (await store.listEmails({ invitation_id: e.invitation_id })).map((x) => x.provider_id).find((p) => p?.startsWith("gmail:")) : undefined;
+  const threadId = prior?.split(":")[2];
+  const raw = buildRaw({ from: `Glowleaf Partnerships <${email}>`, to: e.to, subject: e.subject, body: e.body, tag: e.idempotency_key.slice(0, 120) });
+  const r = await sendGmail(token, raw, threadId);
+  return `gmail:${r.id}:${r.threadId}`;
+}
 
 async function resendSender(e: Email): Promise<string> {
   const cfg = getConfig();
@@ -119,7 +133,7 @@ export async function sendEmail(store: Store, req: OutboundRequest): Promise<Out
   if (!senderOverride && isReservedAddress(to)) return { ok: true, email, duplicate: false };
 
   if (cfg.EMAIL_MODE === "live" || senderOverride) {
-    const send = senderOverride ?? resendSender;
+    const send = senderOverride ?? (cfg.EMAIL_PROVIDER === "gmail" ? gmailSender : resendSender);
     const r = await withRetry(() => send(email));
     if (!r.ok) {
       await store.updateEmail(email.id, { status: "failed", error: r.error ?? "send failed" });

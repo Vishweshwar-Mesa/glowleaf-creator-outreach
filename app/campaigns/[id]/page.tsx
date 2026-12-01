@@ -2,7 +2,7 @@
 import { Suspense, useCallback, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
-import { ArrowLeft, CalendarDays, KanbanSquare, Mail, Rows3, UserPlus } from "lucide-react";
+import { ArrowLeft, CalendarDays, KanbanSquare, Mail, Rows3, ScrollText, UserPlus } from "lucide-react";
 import { MailRow, type MailItem } from "@/components/activity-feed";
 import { PhaseBadge, SampleBadge, type CampaignStats } from "@/components/campaign-card";
 import { InvitationSheet } from "@/components/invitation-sheet";
@@ -10,6 +10,8 @@ import { InvitationsTable, type InvitationRow } from "@/components/invitations-t
 import { LockRing } from "@/components/lock-ring";
 import { NewCampaign } from "@/components/new-campaign";
 import { PipelineBoard } from "@/components/pipeline-board";
+import { Reveal } from "@/components/reveal";
+import { CountUp } from "@/components/count-up";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { usePoll } from "@/components/use-poll";
@@ -21,6 +23,7 @@ interface Detail {
   phase: string;
   invitations: InvitationRow[];
   activity: MailItem[];
+  summaries: { id: string; to: string; subject: string; body: string; created_at: string }[];
   now: string;
   email_mode: string;
 }
@@ -79,8 +82,8 @@ function CampaignInner() {
               { key: "n", value: s.no_response, color: "var(--status-neutral)", label: "No response" },
             ]} />
             <dl className="grid gap-2 text-sm">
-              <div><dt className="text-xs text-muted-foreground">Confirmed</dt><dd className="font-display text-2xl font-semibold tabular-nums">{s.confirmed}<span className="text-sm text-muted-foreground">/{s.total}</span></dd></div>
-              <div><dt className="text-xs text-muted-foreground">Committed</dt><dd className="font-display text-2xl font-semibold tabular-nums">{inr(s.committed_inr)}</dd>{c?.budget_inr ? <dd className="text-[11px] text-muted-foreground">of {inr(c.budget_inr)} budget</dd> : null}</div>
+              <div><dt className="text-xs text-muted-foreground">Confirmed</dt><dd className="font-display text-2xl font-semibold tabular-nums"><CountUp value={s.confirmed} /><span className="text-sm text-muted-foreground">/{s.total}</span></dd></div>
+              <div><dt className="text-xs text-muted-foreground">Committed</dt><dd className="font-display text-2xl font-semibold tabular-nums"><CountUp value={s.committed_inr} format={(n) => inr(Math.round(n))} /></dd>{c?.budget_inr ? <dd className="text-[11px] text-muted-foreground">of {inr(c.budget_inr)} budget</dd> : null}</div>
             </dl>
           </div>
         )}
@@ -107,6 +110,30 @@ function CampaignInner() {
         )}
       </section>
 
+      <Reveal>
+      <Card data-summary>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><ScrollText className="size-4 text-leaf" aria-hidden /> Manager summary</CardTitle>
+          <CardDescription>One email, sent when every invitation is final (at the latest 105 minutes after the upload).</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {data?.summaries.length ? (
+            data.summaries.map((m) => (
+              <div key={m.id} className="rounded-xl border border-border bg-background/60 p-4">
+                <div className="text-xs text-muted-foreground">To {m.to} · {new Date(m.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</div>
+                <div className="mt-1 font-medium">Subject: {m.subject}</div>
+                <pre className="mt-3 overflow-x-auto font-mono text-sm leading-relaxed">{m.body}</pre>
+              </div>
+            ))
+          ) : (
+            <p className="text-sm text-muted-foreground">{s && s.open > 0 ? `Not sent yet: ${s.open} invitation${s.open === 1 ? " is" : "s are"} still open.` : "Not sent yet."}</p>
+          )}
+        </CardContent>
+      </Card>
+
+      </Reveal>
+
+      <Reveal>
       <Card>
         <CardHeader>
           <CardTitle>Latest emails in this campaign</CardTitle>
@@ -117,6 +144,7 @@ function CampaignInner() {
           {data && !data.activity.length && <p className="py-6 text-center text-sm text-muted-foreground">No emails yet.</p>}
         </CardContent>
       </Card>
+      </Reveal>
 
       {open && <InvitationSheet id={open.id} focus={open.focus} sandbox={data?.email_mode === "sandbox"} onClose={close} onChanged={reload} />}
       {adding && c && <NewCampaign existing={c} onClose={() => { setAdding(false); reload(); }} />}

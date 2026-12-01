@@ -2,7 +2,7 @@ import type { FinalStatus, Invitation } from "@/lib/types";
 
 export const fmtFee = (n: number) => `Rs ${n.toLocaleString("en-IN")}`;
 const first = (name: string) => name.split(/\s+/)[0] || name;
-const sig = "\n\nWarm regards,\nGlowleaf Partnerships";
+const sig = "\n\nWarm regards,\nGlowleaf Partnerships\n\nIf you'd rather not hear from us, reply STOP.";
 const prefix = (i: Pick<Invitation, "invite_id">) => `[${i.invite_id}]`;
 
 type Inv = Pick<Invitation, "invite_id" | "creator_name" | "campaign" | "deliverables" | "post_deadline" | "offered_fee">;

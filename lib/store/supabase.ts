@@ -28,8 +28,8 @@ const toAi = (r: Row): AiCall => ({ ...(r as unknown as AiCall), cost_inr: Numbe
 export class SupabaseStore implements Store {
   readonly kind = "supabase" as const;
   private db: SupabaseClient;
-  constructor(url: string, serviceKey: string) {
-    this.db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  constructor(url: string, serviceKey: string, schema = "public") {
+    this.db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false }, db: { schema } }) as unknown as SupabaseClient;
   }
 
   async getSetting<T>(key: string) {

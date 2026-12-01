@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useRef, useState } from "react";
+import { useEnter } from "@/components/motion";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, FileUp, Megaphone, Search, UserPlus } from "lucide-react";
 import { SampleBadge } from "@/components/campaign-card";
@@ -92,6 +93,8 @@ export default function CreatorsPage() {
   const shown = creators.filter(
     (c) => (niche === "All" || c.niche === niche) && (platform === "All" || c.platform === platform) && (!q || `${c.name} ${c.email} ${c.handle} ${c.city} ${c.tags.join(" ")}`.toLowerCase().includes(q.toLowerCase())),
   );
+  const body = useRef<HTMLTableSectionElement>(null);
+  useEnter(body, "[data-row]", !!data);
   const toggle = (id: string) => setPicked((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   return (
@@ -132,9 +135,9 @@ export default function CreatorsPage() {
                 <th className="px-4 py-2.5 text-right font-medium">Deals</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody ref={body}>
               {shown.map((c) => (
-                <tr key={c.id} className={cn("border-b border-border last:border-0", c.opted_out ? "opacity-60" : "hover:bg-muted/40")}>
+                <tr key={c.id} data-row className={cn("border-b border-border last:border-0", c.opted_out ? "opacity-60" : "hover:bg-muted/40")}>
                   <td className="px-4 py-2.5"><input type="checkbox" aria-label={`Select ${c.name}`} disabled={c.opted_out} checked={picked.has(c.id)} onChange={() => toggle(c.id)} className="size-4 accent-[var(--leaf)]" /></td>
                   <td className="px-2 py-2.5">
                     <div className="flex items-center gap-1.5 font-medium">{c.name} {c.is_sample && <SampleBadge />} {c.opted_out && <span className="rounded bg-muted px-1.5 text-[10px] text-muted-foreground">opted out</span>}</div>

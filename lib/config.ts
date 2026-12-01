@@ -12,7 +12,19 @@ const schema = z.object({
   RESEND_REPLY_TO: z.string().optional(),
   /** Signing secret of the Resend "email.received" webhook pointing at /api/inbound. */
   RESEND_WEBHOOK_SECRET: z.string().optional(),
+  /** Who sends and receives in live mode: Resend (own domain) or the manager's Gmail via Google OAuth. */
+  EMAIL_PROVIDER: z.preprocess((v) => (v ? v : "resend"), z.enum(["resend", "gmail"])),
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
+  /** Signs sessions and encrypts the stored Gmail refresh token. Long random string. */
+  AUTH_SECRET: z.string().optional(),
+  /** Comma-separated emails allowed to sign in (live copy). */
+  ALLOWED_EMAILS: z.string().optional(),
+  /** "true" on the live copy: every page and API needs a signed-in manager. The graded copy stays open. */
+  REQUIRE_LOGIN: z.preprocess((v) => v === "true" || v === true, z.boolean()),
   SUPABASE_URL: z.string().optional(),
+  /** Postgres schema for this copy's tables ("public" for the graded copy, "live" for the live copy). */
+  SUPABASE_SCHEMA: z.preprocess((v) => (v ? v : "public"), z.string().regex(/^[a-z_]+$/)),
   SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),
   TICK_SECRET: z.string().optional(),
   EMAIL_MODE: z.preprocess((v) => (v ? v : "sandbox"), z.enum(["sandbox", "live"])),

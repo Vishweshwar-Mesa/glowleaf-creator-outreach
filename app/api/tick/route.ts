@@ -3,6 +3,7 @@ import { getConfig } from "@/lib/config";
 import { getStore } from "@/lib/store";
 import { handle, json, secretOk } from "@/lib/http";
 import { runTick } from "@/lib/services/tick";
+import { pollGmail } from "@/lib/services/gmail-inbound";
 
 const Body = z.object({
   advance_minutes: z.number().min(0).max(60 * 24 * 7).optional(),
@@ -20,5 +21,8 @@ export const POST = handle(async (req: Request) => {
     return json({ error: "advance_minutes is only allowed when EMAIL_MODE=sandbox" }, 400);
   const store = getStore();
   if (parsed.data.clear_halt) await store.setSetting("automation_halted", null);
-  return json(await runTick(store, { advanceMinutes: parsed.data.advance_minutes }));
+  const tick = await runTick(store, { advanceMinutes: parsed.data.advance_minutes });
+  // Live Gmail mode: read creators' replies from the manager's inbox every minute (the cron calls this route).
+  const gmail = await pollGmail(store).catch((e) => ({ polled: false, handled: 0, error: e instanceof Error ? e.message.slice(0, 200) : String(e) }));
+  return json({ ...tick, gmail });
 });

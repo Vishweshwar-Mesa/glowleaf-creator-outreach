@@ -1,5 +1,8 @@
 "use client";
+import { useRef } from "react";
 import Link from "next/link";
+import { CountUp } from "./count-up";
+import { gsap, reducedMotion, useGSAP } from "./motion";
 import { ArrowUpRight, CalendarDays, Users } from "lucide-react";
 import { inr } from "@/lib/utils";
 
@@ -23,8 +26,18 @@ export const SEGMENTS = [
 
 /** One bar, every creator in the campaign, coloured by where their deal stands. */
 export function StatusBar({ s, height = 8 }: { s: CampaignStats; height?: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const sig = SEGMENTS.map((g) => s[g.k]).join(",");
+  // Segments grow in left to right, and again whenever the mix changes.
+  useGSAP(
+    () => {
+      if (reducedMotion() || !ref.current) return;
+      gsap.from(ref.current.children, { scaleX: 0, transformOrigin: "left center", duration: 0.6, ease: "power3.out", stagger: 0.06 });
+    },
+    { scope: ref, dependencies: [sig] },
+  );
   return (
-    <div className="flex w-full overflow-hidden rounded-full bg-muted" style={{ height }} role="img" aria-label={SEGMENTS.map((g) => `${g.label} ${s[g.k]}`).join(", ")}>
+    <div ref={ref} className="flex w-full overflow-hidden rounded-full bg-muted" style={{ height }} role="img" aria-label={SEGMENTS.map((g) => `${g.label} ${s[g.k]}`).join(", ")}>
       {s.total > 0 && SEGMENTS.map((g) => (s[g.k] ? <div key={g.k} style={{ width: `${(s[g.k] / s.total) * 100}%`, background: g.color }} title={`${g.label}: ${s[g.k]}`} /> : null))}
     </div>
   );
@@ -54,8 +67,21 @@ export function SampleBadge() {
 export function CampaignCard({ c }: { c: CampaignSummary }) {
   const s = c.stats;
   const budgetPct = c.budget_inr ? Math.min(100, (s.committed_inr / c.budget_inr) * 100) : null;
+  const card = useRef<HTMLAnchorElement>(null);
+  // Interactive: the card tilts a little toward the pointer, and settles back when it leaves.
+  const tilt = (e: React.MouseEvent) => {
+    if (reducedMotion() || !card.current) return;
+    const r = card.current.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    gsap.to(card.current, { rotateY: x * 6, rotateX: -y * 6, transformPerspective: 900, duration: 0.4, ease: "power2.out" });
+  };
+  const settle = () => card.current && gsap.to(card.current, { rotateX: 0, rotateY: 0, duration: 0.6, ease: "elastic.out(1, 0.5)" });
   return (
     <Link
+      ref={card}
+      onMouseMove={tilt}
+      onMouseLeave={settle}
       href={`/campaigns/${c.id}`}
       data-card
       className="group flex flex-col gap-3 rounded-2xl border border-border bg-card/85 p-4 shadow-[0_20px_40px_-32px_rgb(30_60_45/0.35)] transition-[transform,box-shadow,border-color] hover:-translate-y-0.5 hover:border-[color-mix(in_oklab,var(--leaf)_35%,var(--border))]"
@@ -76,14 +102,14 @@ export function CampaignCard({ c }: { c: CampaignSummary }) {
       </div>
       <StatusBar s={s} />
       <dl className="grid grid-cols-3 gap-2 text-xs">
-        <div><dt className="text-muted-foreground">Confirmed</dt><dd className="font-display text-lg font-semibold tabular-nums">{s.confirmed}<span className="text-xs font-normal text-muted-foreground">/{s.total}</span></dd></div>
-        <div><dt className="text-muted-foreground">Needs you</dt><dd className="font-display text-lg font-semibold tabular-nums">{s.escalated}</dd></div>
-        <div><dt className="text-muted-foreground">Committed</dt><dd className="font-display text-lg font-semibold tabular-nums">{inr(s.committed_inr)}</dd></div>
+        <div><dt className="text-muted-foreground">Confirmed</dt><dd className="font-display text-lg font-semibold tabular-nums"><CountUp value={s.confirmed} /><span className="text-xs font-normal text-muted-foreground">/{s.total}</span></dd></div>
+        <div><dt className="text-muted-foreground">Needs you</dt><dd className="font-display text-lg font-semibold tabular-nums"><CountUp value={s.escalated} /></dd></div>
+        <div><dt className="text-muted-foreground">Committed</dt><dd className="font-display text-lg font-semibold tabular-nums"><CountUp value={s.committed_inr} format={(n) => inr(Math.round(n))} /></dd></div>
       </dl>
       {budgetPct !== null && (
         <div>
           <div className="flex justify-between text-[11px] text-muted-foreground"><span>Budget used</span><span className="tabular-nums">{inr(s.committed_inr)} / {inr(c.budget_inr)}</span></div>
-          <div className="mt-1 h-1.5 rounded-full bg-muted"><div className="h-full rounded-full" style={{ width: `${budgetPct}%`, background: budgetPct > 90 ? "var(--status-warning)" : "var(--leaf)" }} /></div>
+          <div className="mt-1 h-1.5 rounded-full bg-muted"><div className="h-full rounded-full transition-[width] duration-700" style={{ width: `${budgetPct}%`, background: budgetPct > 90 ? "var(--status-warning)" : "var(--leaf)" }} /></div>
         </div>
       )}
       <div className="mt-auto flex items-center gap-3 border-t border-border/70 pt-2.5 text-[11px] text-muted-foreground">

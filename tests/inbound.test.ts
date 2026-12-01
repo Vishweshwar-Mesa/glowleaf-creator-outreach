@@ -31,7 +31,7 @@ describe("real email replies (Resend inbound)", () => {
   it("the manager answering an escalation email is not treated as the creator", async () => {
     const { store } = await freshUpload();
     const r = await handleInbound(store, mail({ from: "manager@example.com", subject: "Re: ESCALATION [INV-001]", text: "Yes, approve exclusivity" }));
-    expect(r.ignored).toMatch(/not this invitation's creator/);
+    expect(r.ignored).toMatch(/manager email thread|not this invitation's creator/);
     expect((await store.findInvitationsByInviteId("INV-001"))[0].status).toBe("INVITED");
   });
 

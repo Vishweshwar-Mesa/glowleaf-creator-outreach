@@ -40,6 +40,7 @@ Statuses: **Invited**, **Negotiating** (counter, proposal or clarification out),
   - **Escalation:** the email the manager received. Reply to the creator yourself from your inbox.
   - **Simulate a creator reply** (sandbox mode only): type what a creator would write and see what the system does.
   - **Mark as wrong** (on a final invitation): choose the status it should have been. Corrections teach the AI labeler (similar replies get that label next time) and count toward the safety halt: above 20% corrections, automation stops until reviewed.
+- **Manager summary:** the exact "Creator outreach summary" email (one line per invitation) once it has gone; until then, how many invitations are still open.
 - **Latest emails in this campaign:** the last emails for this campaign.
 
 ## Creators (`/creators`)
@@ -52,6 +53,13 @@ Statuses: **Invited**, **Negotiating** (counter, proposal or clarification out),
 ## Cost & quality (`/cost`)
 - **Feedback loop:** corrections in the last 30 days, corrected replies stored as examples, replies labelled with examples today, offline labels today, correction rate against the 20% halt.
 - **Spend:** AI spend today and over the last 30 days (trend lines), calls, tokens, the burn meter (alert at ₹1,000 a day, AI stops at ₹10,000 a day), daily spend and the recent calls.
+
+## Settings (`/settings`)
+- **This workspace:** sandbox or live, which email service, whether login is required, who is signed in, **Sign out**.
+- **Gmail connection** (live copy): who it's connected as, when, the last inbox check, the permissions. **Send me a test email** sends a real email to that inbox. **Reconnect** re-runs Google sign-in (needed every 7 days for a Testing-mode Google app). **Disconnect** revokes the app's access.
+
+## Live copy and sign-in
+The live copy needs **Sign in with Google** with the brand manager's allow-listed account. That one sign-in also lets the app send invitations from that Gmail and read creators' replies every minute (read-only; nothing in the mailbox is changed). Creator emails end with "reply STOP" to opt out.
 
 ## Sample data
 Rows marked **SAMPLE** were seeded to show the product working. On Cost & quality, earlier days include sample AI-call history so the trends have a shape; today's spend, the alert and the kill switch only ever count real calls. Sample creators are fictional with `@example.com` addresses, which are never emailed, even in live mode. Real creators you add or import are never marked.

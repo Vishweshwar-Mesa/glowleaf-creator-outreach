@@ -5,7 +5,8 @@ import { Plus, ShieldAlert } from "lucide-react";
 import { CampaignCard, SampleBadge, type CampaignSummary } from "@/components/campaign-card";
 import { CountUp } from "@/components/count-up";
 import { MailRow, type MailItem } from "@/components/activity-feed";
-import { gsap, reducedMotion, useGSAP } from "@/components/motion";
+import { gsap, reducedMotion, useEnter, useGSAP } from "@/components/motion";
+import { Reveal } from "@/components/reveal";
 import { NewCampaign } from "@/components/new-campaign";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -44,10 +45,11 @@ export default function OverviewPage() {
   useGSAP(
     () => {
       if (!data || reducedMotion()) return;
-      gsap.from("[data-kpi], [data-card]", { y: 16, opacity: 0, duration: 0.5, ease: "power2.out", stagger: 0.04 });
+      gsap.from("[data-kpi], [data-card]", { y: 24, opacity: 0, scale: 0.97, duration: 0.6, ease: "power3.out", stagger: 0.05, clearProps: "opacity,scale" });
     },
     { scope: root, dependencies: [!!data] },
   );
+  useEnter(root, "[data-item]", !!data);
 
   return (
     <div ref={root} className="flex flex-col gap-6">
@@ -82,7 +84,7 @@ export default function OverviewPage() {
         )}
       </section>
 
-      <section className="grid gap-6 lg:grid-cols-2">
+      <Reveal className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><ShieldAlert className="size-4" style={{ color: "var(--status-warning)" }} aria-hidden /> Needs your decision</CardTitle>
@@ -92,7 +94,7 @@ export default function OverviewPage() {
             {data?.needs_decision.length ? (
               <ul className="divide-y divide-border/70">
                 {data.needs_decision.map((e) => (
-                  <li key={e.id}>
+                  <li key={e.id} data-item>
                     <Link href={e.campaign_id ? `/campaigns/${e.campaign_id}?open=${e.id}` : "/campaigns"} className="flex items-center gap-3 py-2.5 text-sm">
                       <span className="min-w-0 flex-1">
                         <span className="font-medium">{e.creator_name}</span> <span className="font-mono text-xs text-muted-foreground">{e.invite_id}</span>
@@ -118,13 +120,13 @@ export default function OverviewPage() {
             {data && !data.activity.length && <p className="py-6 text-center text-sm text-muted-foreground">No emails yet.</p>}
           </CardContent>
         </Card>
-      </section>
+      </Reveal>
 
       {done.length > 0 && (
-        <section className="flex flex-col gap-3">
+        <Reveal className="flex flex-col gap-3">
           <h2 className="font-display text-2xl font-semibold">Locked</h2>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{done.map((c) => <CampaignCard key={c.id} c={c} />)}</div>
-        </section>
+        </Reveal>
       )}
 
       {creating && <NewCampaign onClose={() => setCreating(false)} />}

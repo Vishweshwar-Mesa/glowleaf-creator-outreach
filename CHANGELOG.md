@@ -2,6 +2,11 @@
 
 All changes, newest first. Each entry: **what** changed, **why**, **how**.
 
+## 2026-12-02 — Live copy: Google sign-in, Gmail send/receive, login gate
+- **What:** Google OAuth (code flow, no SDK) with gmail.send + gmail.readonly; encrypted refresh token; 7-day signed session; allow-list; `proxy.ts` login gate when `REQUIRE_LOGIN=true`; outbox sends through Gmail (threaded, marked `X-Glowleaf-Outbound`); the minute tick reads new inbox replies and runs them through the normal reply path; "+" test creators match replies from the main address; manager threads ignored; "reply STOP" footer and STOP opt-out; `/login` and `/settings` pages (connection status, test email, reconnect, disconnect); `SUPABASE_SCHEMA` support. Infra: Vercel project `glowleaf-outreach-live` (same repo), schema `live` in the existing Supabase (anon locked out), live env vars set.
+- **Why:** the owner asked to go live with real email from their Mesa Google account while keeping the graded sandbox copy as it is.
+- **How:** `lib/auth/*`, `lib/google/*`, `lib/services/gmail-{connection,inbound}.ts`, `app/api/auth/*`, `app/api/connections`, `app/{login,settings}`, `proxy.ts`, `lib/email/outbox.ts`, `lib/services/inbound.ts`, `lib/labeler/precheck.ts`. ADR 0014, G-m. 145 tests, local evals 58/58. Waiting on the owner's Google Cloud OAuth client (docs/DEPLOYMENT.md §8).
+
 ## 2026-12-02 — Grading readiness: tolerant inputs, no 5xx, summary API, submission docs
 - **What:** roster header/sheet aliases; any multipart file field; reply key aliases; malformed IDs → 404; `GET /api` (endpoint index) and `GET /api/summary` (the brief's lines); daily cap refuses only in live mode and counts only invitations really emailed (ADR 0013); sample seed leaves the clock at real time; evals E55-E58 (grader-style) → 58 cases; docs `API.md`, `TESTING.md`, `SUBMISSION.md` (rubric checklist, demo-video script).
 - **Why:** Mesa's rubric: an unseen script sends inputs (case tests 20, output 15, exceptions 15); every link must open without a login. Probing production found 500s on malformed IDs and a strict `file` field; the seed had left the app clock a day ahead.

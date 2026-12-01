@@ -1,5 +1,6 @@
 "use client";
-import { Suspense } from "react";
+import { Suspense, useRef } from "react";
+import { gsap, reducedMotion, useGSAP } from "./motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ThemeToggle } from "./theme-toggle";
@@ -11,10 +12,11 @@ const NAV = [
   { href: "/creators", label: "Creators" },
   { href: "/cost", label: "Cost & quality" },
   { href: "/guide", label: "Guide" },
+  { href: "/settings", label: "Settings" },
 ];
 const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(href + "/"));
 
-function NavLinks({ path }: { path: string | null }) {
+function NavLinks({ path, pill }: { path: string | null; pill?: boolean }) {
   return (
     <>
       {NAV.map((n) => {
@@ -23,8 +25,13 @@ function NavLinks({ path }: { path: string | null }) {
           <Link
             key={n.href}
             href={n.href}
+            data-active={active || undefined}
             aria-current={active ? "page" : undefined}
-            className={cn("rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground", active && "bg-primary text-primary-foreground hover:text-primary-foreground")}
+            className={cn(
+              "relative z-10 rounded-full px-3 py-1.5 text-sm text-muted-foreground transition-colors duration-300 hover:text-foreground",
+              active && "text-primary-foreground hover:text-primary-foreground",
+              active && !pill && "bg-primary",
+            )}
           >
             {n.label}
           </Link>
@@ -34,9 +41,29 @@ function NavLinks({ path }: { path: string | null }) {
   );
 }
 
-/** Reads the URL, so it sits inside <Suspense> (dynamic routes prerender without it). */
+/** Reads the URL, so it sits inside <Suspense>. The active highlight slides from link to link. */
 function ActiveNav() {
-  return <NavLinks path={usePathname()} />;
+  const path = usePathname();
+  const wrap = useRef<HTMLDivElement>(null);
+  const pill = useRef<HTMLSpanElement>(null);
+  useGSAP(
+    () => {
+      const a = wrap.current?.querySelector<HTMLElement>("[data-active]");
+      if (!a || !pill.current) return gsap.set(pill.current, { opacity: 0 });
+      const to = { x: a.offsetLeft, width: a.offsetWidth, opacity: 1 };
+      if (reducedMotion() || !pill.current.dataset.placed) {
+        gsap.set(pill.current, to);
+        pill.current.dataset.placed = "1";
+      } else gsap.to(pill.current, { ...to, duration: 0.45, ease: "power3.out" });
+    },
+    { scope: wrap, dependencies: [path] },
+  );
+  return (
+    <div ref={wrap} className="relative flex items-center gap-1">
+      <span ref={pill} aria-hidden className="absolute left-0 top-0 h-full rounded-full bg-primary opacity-0 shadow-[0_6px_16px_-8px_var(--leaf)]" />
+      <NavLinks path={path} pill />
+    </div>
+  );
 }
 
 export function SiteHeader() {

@@ -11,7 +11,7 @@ export function Button({ className, variant = "default", ...p }: React.ButtonHTM
   return (
     <button
       className={cn(
-        "inline-flex h-9 items-center justify-center gap-2 rounded-full px-4 text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50",
+        "inline-flex h-9 items-center justify-center gap-2 rounded-full px-4 text-sm font-medium transition-[colors,transform] active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50",
         styles[variant],
         className,
       )}

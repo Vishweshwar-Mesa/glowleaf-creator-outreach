@@ -106,6 +106,7 @@ export function PipelineBoard({
   const root = useRef<HTMLDivElement>(null);
   const state = useRef<Flip.FlipState | null>(null);
   const lastSig = useRef("");
+  const lastStatus = useRef(new Map<string, string>());
   const sig = rows.map((r) => `${r.id}:${r.status}`).sort().join("|");
 
   useEffect(() => {
@@ -132,6 +133,9 @@ export function PipelineBoard({
     state.current = null;
     const changed = lastSig.current !== "" && lastSig.current !== sig;
     lastSig.current = sig;
+    const now = new Map(sig ? sig.split("|").map((p) => p.split(":") as [string, string]) : []);
+    const moved = [...now].filter(([id, st]) => lastStatus.current.has(id) && lastStatus.current.get(id) !== st).map(([id]) => id);
+    lastStatus.current = now;
     if (!st || !root.current || !changed) return; // polls with no status change do not animate
     Flip.from(st, {
       targets: root.current.querySelectorAll("[data-flip-id]"),
@@ -141,6 +145,13 @@ export function PipelineBoard({
       zIndex: 20,
       onEnter: (els) => gsap.fromTo(els, { opacity: 0, scale: 0.85, y: 14 }, { opacity: 1, scale: 1, y: 0, duration: 0.6, ease: "back.out(1.6)", stagger: 0.05 }),
       onLeave: (els) => gsap.to(els, { opacity: 0, scale: 0.85, duration: 0.3 }),
+      onComplete: () => {
+        // The card that just changed lane glows once, so the eye follows it.
+        for (const id of moved) {
+          const el = root.current?.querySelector<HTMLElement>(`[data-flip-id="${id}"]`);
+          if (el) gsap.fromTo(el, { boxShadow: "0 0 0 3px color-mix(in oklab, var(--accent) 70%, transparent)" }, { boxShadow: "0 0 0 0px transparent", duration: 1.4, ease: "power2.out", clearProps: "boxShadow" });
+        }
+      },
     });
   }, [sig]);
 
