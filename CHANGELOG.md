@@ -4,7 +4,7 @@ All changes, newest first. Each entry: **what** changed, **why**, **how**.
 
 ## 2026-12-02 — Gmail deliverability: personal sender name, plain body, unsubscribe header, spaced sends
 - **What:** live Gmail emails now come from "<manager's name> (Glowleaf)" instead of a brand-only name; the body is sent as plain 8-bit text (was base64); creator emails carry `List-Unsubscribe: <mailto:…?subject=STOP>` and a Date header; sends are spaced 2.5 s apart.
-- **Why:** the first live invites (3, all accepted by Gmail) landed in recipients' spam. DNS for pg27.mesaschool.co checked: SPF (include:_spf.google.com), DKIM (google._domainkey) and DMARC are all published, so authentication is not the cause; the signals were a brand display name on a personal school address, scam-like first-contact "collaboration + fee" content, base64 bodies and identical mails in the same second.
+- **Why:** the first live invites (3, all accepted by Gmail) landed in recipients' spam. DNS for the sending Workspace domain checked: SPF (include:_spf.google.com), DKIM (google._domainkey) and DMARC are all published, so authentication is not the cause; the signals were a brand display name on a personal school address, scam-like first-contact "collaboration + fee" content, base64 bodies and identical mails in the same second.
 - **How:** `lib/google/gmail.ts` (`buildRaw`, `displayName`), `lib/email/outbox.ts` (`gmailSender`). 142 tests. Recipients marking the first mails "Not spam" and replying also trains Gmail.
 
 ## 2026-12-02 — No sign-in: Google OAuth only connects the sending Gmail
