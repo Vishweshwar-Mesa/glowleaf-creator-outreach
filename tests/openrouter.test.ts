@@ -75,8 +75,15 @@ describe("diagnostics", () => {
   it("failed AI calls record the provider error as an event", async () => {
     process.env.OPENROUTER_API_KEY = "test-key";
     const { store } = await freshUpload();
-    vi.stubGlobal("fetch", vi.fn(async () => new Response('{"error":{"message":"User not found","code":401}}', { status: 401 })));
-    expect((await reply(store, "INV-001", "yes")).status).toBe("ESCALATED");
+    const f = vi.fn(async () => new Response('{"error":{"message":"User not found","code":401}}', { status: 401 }));
+    vi.stubGlobal("fetch", f);
+    // No model reachable → offline rules label it (not a blanket escalation); the failure is still recorded.
+    expect(await reply(store, "INV-001", "yes")).toMatchObject({ status: "CONFIRMED", labeler: "heuristic:fallback" });
+    expect((await store.listEvents()).some((e) => e.type === "labeler_fallback")).toBe(true);
+    // The bad route cools down: the next reply does not call it again.
+    const calls = f.mock.calls.length;
+    await reply(store, "INV-002", "not sure yet");
+    expect(f.mock.calls.length).toBe(calls);
     const ev = (await store.listEvents()).find((e) => e.type === "ai_call_failed");
     expect(String(ev?.detail.error)).toContain("User not found");
   });

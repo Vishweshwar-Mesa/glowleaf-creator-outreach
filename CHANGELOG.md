@@ -2,6 +2,11 @@
 
 All changes, newest first. Each entry: **what** changed, **why**, **how**.
 
+## 2026-12-02 — Offline fallback + route cooldown; DEMO data; heuristic negation fix
+- **What:** (1) When no model route answers, replies are labelled by the offline heuristic (`heuristic:fallback`, event `labeler_fallback`) instead of all escalating; routes that fail permanently cool down 15 min, rate-limited routes for their retry-after (ADR 0009). (2) Demo data: `scripts/demo-data.ts` (12 Mumbai creators, `INV-DEMO-001…012`, campaign "[DEMO] Vitamin C Glow Serum launch", `@example.com` only), `scripts/load-demo.ts` (uploads it and plays realistic replies), `public/demo-roster.xlsx`. (3) Heuristic labeler: a negated yes-word ("not sure", "maybe", "let me see") is never a yes.
+- **Why:** production had no working model (Gemini free quota exhausted, Gateway needs a card, OpenRouter key invalid), so every reply escalated. The owner asked for demo data that looks like the real roster and is marked as demo. The demo test caught "not sure yet tbh" being read as a yes.
+- **How:** `lib/services/cost.ts`, `lib/labeler/heuristic.ts`, `scripts/`, `tests/demo.test.ts`, `tests/openrouter.test.ts`, `tests/labeler.test.ts`. 106 tests, local evals 24/24.
+
 ## 2026-12-02 — Honour Gemini 429 retry-after; first live-model eval run
 - **What:** a Gemini 429 becomes a `RateLimitError` carrying Google's "retry in Ns"; `withRetry` waits that long (capped at 30 s, within the 120 s labeling deadline) instead of 1s/2s/4s. Eval E03 now uses a real question ("Could you do Rs 14,000?"). Evals can be paced with `EVAL_REPLY_PAUSE_MS`.
 - **Why:** the first production eval run with a live model (20/24) showed: direct Gemini works again (15 calls labelled by `gemini-3.8-flash`/`3.6-flash`), but the free-tier key hits its per-minute quota (429) when evals send replies in a burst, and fast retries burned more quota. Vercel AI Gateway answers 403 until a credit card is on the Vercel account; the OpenRouter key still answers 401. In E03 the model was right: "Can do it for Rs 14,000" is a clear yes to a specific fee.

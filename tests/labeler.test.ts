@@ -84,3 +84,9 @@ describe("rate limits", () => {
     expect(waits).toEqual([30_000]);
   });
 });
+
+describe("heuristic negation", () => {
+  it.each(["not sure yet tbh", "hmm maybe, let me see", "I'm not ok with that", "no deal"])("%s is not a yes", (t) =>
+    expect(heuristicLabel(t).intent).not.toBe("accept"));
+  it.each(["Yes!", "Sure, count me in", "ok deal", "Great, go ahead"])("%s is a yes", (t) => expect(heuristicLabel(t).intent).toBe("accept"));
+});

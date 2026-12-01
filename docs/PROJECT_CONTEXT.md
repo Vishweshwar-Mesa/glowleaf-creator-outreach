@@ -4,9 +4,10 @@
 
 ## Session handoff
 - **Current state:** see the latest entry in `CHANGELOG.md`; this block is updated in the same commit.
-- **Last change:** brief fixes (2026-12-02): ask within max → "please confirm" email, deal only on a clear yes (ADR 0007); exclusivity/ad reuse already in the deliverables is not escalated; Vercel AI Gateway added as the first labeler route, then direct Gemini, then OpenRouter (ADR 0008).
+- **Last change:** offline labeler fallback + per-route cooldown (ADR 0009); DEMO data (`scripts/load-demo.ts`, `INV-DEMO-xxx`); heuristic negation fix (2026-12-02). Earlier the same day: deal only on a clear yes (ADR 0007), AI Gateway route (ADR 0008), pg_cron tick live.
 - **Next step:** ✅ pg_cron tick every minute (job `glowleaf-tick`, verified 200). Gemini free key is rate-limited (pace evals with EVAL_REPLY_PAUSE_MS=8000); AI Gateway needs a card on the Vercel account; UI redesign with GSAP (requested); owner still to set `RESEND_FROM` and share the Mesa Excel template.
 - **Deploy facts:** Vercel team `vishu-mesa`, project `glowleaf-creator-outreach`. The local `.env.local` (gitignored) holds TICK_SECRET for evals. Deployment protection covers per-deployment URLs; the production alias is public.
+- **Demo data:** `BASE_URL=https://glowleaf-creator-outreach-ten.vercel.app npx tsx scripts/load-demo.ts` (uploads `public/demo-roster.xlsx`, plays replies 8 s apart).
 - **How to run (local, no keys needed):**
   ```bash
   npm install

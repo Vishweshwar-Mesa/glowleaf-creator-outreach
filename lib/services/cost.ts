@@ -9,10 +9,14 @@ import { callGateway, GATEWAY_MODELS, gatewayAvailable } from "@/lib/labeler/gat
 import { heuristicLabel } from "@/lib/labeler/heuristic";
 import { parseLabel, type LabelResult } from "@/lib/labeler/schema";
 import { costInr } from "@/lib/pricing";
-import { MAX_RETRY_AFTER_MS, PermanentError, RateLimitError, withRetry } from "@/lib/retry";
+import { PermanentError, RateLimitError, withRetry } from "@/lib/retry";
 
 /** Stop retrying after this long so a slow provider day still ends in an escalation, not a hung request. */
-const LABEL_DEADLINE_MS = 120_000;
+const LABEL_DEADLINE_MS = 90_000;
+const COOLDOWN_KEY = "labeler_route_cooldown";
+/** Bad key / no card on file / model not offered: try that route again after 15 min. */
+const PERMANENT_COOLDOWN_MS = 15 * 60_000;
+const MIN_RATE_LIMIT_COOLDOWN_MS = 60_000;
 import type { Store } from "@/lib/store/types";
 import type { AiCall } from "@/lib/types";
 
@@ -113,62 +117,81 @@ export async function labelReply(
   opts: { sleep?: (ms: number) => Promise<void> } = {},
 ): Promise<LabelResult> {
   const cfg = getConfig();
-  const chain = providers();
-  if (!chain.length) return { ok: true, label: heuristicLabel(text), labeler: "heuristic" };
-  const provider = chain[0];
+  const all = providers();
+  if (!all.length) return { ok: true, label: heuristicLabel(text), labeler: "heuristic" };
 
   const before = await costSnapshot(store, ctx.now);
   if (before.killed) {
     await notifyOnce(store, "cost_kill", ctx.manager_email, ctx.now, before.spend_today_inr, cfg.DAILY_COST_KILL_INR);
-    return { ok: false, error: "ai_killed", labeler: provider.name };
+    return { ok: false, error: "ai_killed", labeler: all[0].name };
   }
 
+  // Routes that recently said "bad key / no card / out of quota" are skipped until their cooldown ends
+  // (real wall-clock time: provider quotas don't follow the sandbox clock).
+  const cooldown = (await store.getSetting<Record<string, number>>(COOLDOWN_KEY)) ?? {};
+  const chain = all.filter((p) => !(cooldown[p.name] > Date.now()));
+  const coolDown = async (name: string, ms: number) => {
+    cooldown[name] = Date.now() + ms;
+    await store.setSetting(COOLDOWN_KEY, cooldown);
+  };
+
   const deadline = Date.now() + LABEL_DEADLINE_MS;
-  let used: Provider = provider;
-  const r = await withRetry(
-    async () => {
-      // One attempt = each route once, in order. Only if every route fails does the attempt fail.
-      let allPermanent = true;
-      let lastMsg = "no provider";
-      let waitMs = 0;
-      for (const p of chain) {
-        if (Date.now() > deadline) throw new PermanentError(`labeler deadline passed; last error: ${lastMsg}`);
-        try {
-          const raw = await p.call(text);
-          await log(store, raw.model, raw.inputTokens, raw.outputTokens, raw.costUsd, true, ctx);
-          used = p;
-          return raw;
-        } catch (e) {
-          lastMsg = (e instanceof Error ? e.message : String(e)).slice(0, 300);
-          if (!(e instanceof PermanentError)) allPermanent = false;
-          if (e instanceof RateLimitError) waitMs = Math.max(waitMs, e.retryAfterMs);
-          await log(store, p.model, 0, 0, null, false, ctx);
-          // Record why (provider error text, truncated; it never contains our key).
-          await store.insertEvent({
-            id: randomUUID(),
-            invitation_id: ctx.invitation_id,
-            upload_id: null,
-            type: "ai_call_failed",
-            detail: { provider: p.name, error: lastMsg },
-            created_at: ctx.now.toISOString(),
-          });
-        }
-      }
-      if (allPermanent) throw new PermanentError(lastMsg);
-      // Rate-limited: wait as asked, unless that would pass the deadline (then give up now and escalate).
-      if (waitMs && Date.now() + Math.min(waitMs, MAX_RETRY_AFTER_MS) > deadline) throw new PermanentError(`rate limited past deadline: ${lastMsg}`);
-      throw waitMs ? new RateLimitError(lastMsg, waitMs) : new Error(lastMsg);
-    },
-    { sleep: opts.sleep },
-  );
+  let used: Provider | null = null;
+  const r = chain.length
+    ? await withRetry(
+        async () => {
+          // One attempt = each available route once, in order. Only if every route fails does the attempt fail.
+          let retryable = false;
+          let lastMsg = "no provider";
+          for (const p of chain) {
+            if (cooldown[p.name] > Date.now()) continue;
+            if (Date.now() > deadline) throw new PermanentError(`labeler deadline passed; last error: ${lastMsg}`);
+            try {
+              const raw = await p.call(text);
+              await log(store, raw.model, raw.inputTokens, raw.outputTokens, raw.costUsd, true, ctx);
+              used = p;
+              return raw;
+            } catch (e) {
+              lastMsg = (e instanceof Error ? e.message : String(e)).slice(0, 300);
+              await log(store, p.model, 0, 0, null, false, ctx);
+              if (e instanceof PermanentError) await coolDown(p.name, PERMANENT_COOLDOWN_MS);
+              else if (e instanceof RateLimitError) await coolDown(p.name, Math.max(e.retryAfterMs, MIN_RATE_LIMIT_COOLDOWN_MS));
+              else retryable = true; // 5xx / timeout: worth another attempt
+              // Record why (provider error text, truncated; it never contains our key).
+              await store.insertEvent({
+                id: randomUUID(),
+                invitation_id: ctx.invitation_id,
+                upload_id: null,
+                type: "ai_call_failed",
+                detail: { provider: p.name, error: lastMsg },
+                created_at: ctx.now.toISOString(),
+              });
+            }
+          }
+          throw retryable ? new Error(lastMsg) : new PermanentError(lastMsg);
+        },
+        { sleep: opts.sleep },
+      )
+    : { ok: false as const, value: undefined, error: "all routes cooling down", attempts: 0 };
 
   const after = await costSnapshot(store, ctx.now);
   if (after.killed) await notifyOnce(store, "cost_kill", ctx.manager_email, ctx.now, after.spend_today_inr, cfg.DAILY_COST_KILL_INR);
   else if (after.alert) await notifyOnce(store, "cost_alert", ctx.manager_email, ctx.now, after.spend_today_inr, cfg.DAILY_COST_ALERT_INR);
 
-  const labeler = `${used.name}:${r.value?.model ?? used.model}`;
-  if (!r.ok || !r.value) return { ok: false, error: "labeler_failed", labeler };
-  return parseLabel(r.value.text, labeler);
+  if (r.ok && r.value && used) return parseLabel(r.value.text, `${(used as Provider).name}:${r.value.model}`);
+
+  // No model reachable (bad key, no card, out of quota, outage): label with the offline rules
+  // instead of escalating everything. The rules engine and the fee caps still decide (ADR 0009).
+  // A model that answered with invalid output never reaches here: parseLabel's failure escalates.
+  await store.insertEvent({
+    id: randomUUID(),
+    invitation_id: ctx.invitation_id,
+    upload_id: null,
+    type: "labeler_fallback",
+    detail: { reason: r.error ?? "unavailable" },
+    created_at: ctx.now.toISOString(),
+  });
+  return { ok: true, label: heuristicLabel(text), labeler: "heuristic:fallback" };
 }
 
 async function log(store: Store, model: string, input: number, output: number, costUsd: number | null, ok: boolean, ctx: { invitation_id: string; now: Date }) {
