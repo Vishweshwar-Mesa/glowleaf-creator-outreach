@@ -2,6 +2,9 @@ import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { PermanentError } from "@/lib/retry";
 
 export const GEMINI_MODEL = "gemini-3.8-flash";
+/** Tried in order; on overload (503/429/500) or timeout the next model is tried at once. */
+export const GEMINI_MODELS = ["gemini-3.8-flash", "gemini-3.6-flash"] as const;
+const CALL_TIMEOUT_MS = 20000;
 
 /**
  * G-b: the prompt contains ONLY the creator's reply text. No fees, no max_fee, no rules.
@@ -32,6 +35,7 @@ export interface GeminiRaw {
   text: string;
   inputTokens: number;
   outputTokens: number;
+  model?: string;
 }
 
 /** 4xx other than 408/429 (bad key, bad request, model not found) will not improve on retry → escalate now. */
@@ -41,10 +45,9 @@ export function toLabelerError(e: unknown): Error {
   return status >= 400 && status < 500 && status !== 408 && status !== 429 ? new PermanentError(msg) : new Error(msg);
 }
 
-export async function callGemini(apiKey: string, reply: string): Promise<GeminiRaw> {
-  const ai = new GoogleGenAI({ apiKey: apiKey.trim() });
+async function callModel(ai: GoogleGenAI, model: string, reply: string): Promise<GeminiRaw> {
   const res = await ai.models.generateContent({
-    model: GEMINI_MODEL,
+    model,
     contents: [{ role: "user", parts: [{ text: `<reply>\n${reply.replaceAll("</reply>", "")}\n</reply>` }] }],
     config: {
       systemInstruction: SYSTEM_PROMPT,
@@ -53,6 +56,7 @@ export async function callGemini(apiKey: string, reply: string): Promise<GeminiR
       temperature: 0,
       maxOutputTokens: 1024,
       thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+      abortSignal: AbortSignal.timeout(CALL_TIMEOUT_MS),
     },
   }).catch((e) => {
     throw toLabelerError(e);
@@ -62,5 +66,23 @@ export async function callGemini(apiKey: string, reply: string): Promise<GeminiR
     text: res.text ?? "",
     inputTokens: u.promptTokenCount ?? 0,
     outputTokens: (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0),
+    model,
   };
+}
+
+const overloaded = (e: unknown) => /gemini (503|429|500|error)|abort|timeout/i.test(e instanceof Error ? e.message + " " + e.name : String(e));
+
+/** 3.8 Flash first; if it is overloaded or slow, 3.6 Flash immediately. Permanent errors (bad key) stop at once. */
+export async function callGemini(apiKey: string, reply: string): Promise<GeminiRaw> {
+  const ai = new GoogleGenAI({ apiKey: apiKey.trim() });
+  let last: unknown;
+  for (const model of GEMINI_MODELS) {
+    try {
+      return await callModel(ai, model, reply);
+    } catch (e) {
+      last = e;
+      if (e instanceof PermanentError || !overloaded(e)) throw e;
+    }
+  }
+  throw last;
 }

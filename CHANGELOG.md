@@ -2,6 +2,11 @@
 
 All changes, newest first. Each entry: **what** changed, **why**, **how**.
 
+## 2026-12-02 — Gemini 3.8 → 3.6 fallback and per-call timeout
+- **What:** the direct Gemini call tries `gemini-3.8-flash` and, on 503/429/500 or a 20 s timeout, immediately tries `gemini-3.6-flash`; the whole chain is still retried 1s/2s/4s (G-h), then escalated. The model actually used is logged per call; 3.6 Flash was added to the price table.
+- **Why:** the first live smoke test with the owner's Gemini key returned 503 "model is currently experiencing high demand" from 3.8 Flash on all 4 attempts, and each attempt was slow. The owner approved 3.6 or 3.8.
+- **How:** `lib/labeler/gemini.ts` (`GEMINI_MODELS`, `AbortSignal.timeout`), `lib/services/cost.ts`, `lib/pricing.ts`.
+
 ## 2026-12-02 — Direct Gemini path hardened
 - **What:** `callGemini` sets `thinkingConfig.thinkingLevel = LOW` and `maxOutputTokens 1024` (so thinking cannot cut off the JSON), trims the key, and maps SDK errors: 4xx other than 408/429 → `PermanentError` (escalate at once, no retries), 429/5xx → retry 1s/2s/4s. `/api/status.keys.gemini` now checks the `AIza` prefix.
 - **Why:** the owner is adding a Google AI Studio key (`GEMINI_API_KEY`, which takes precedence over OpenRouter); this path had not run live yet.

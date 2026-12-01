@@ -3,7 +3,7 @@ import { getConfig } from "@/lib/config";
 import { dayStartIso, istDate, monthStartIso } from "@/lib/clock";
 import { M } from "@/lib/email/templates";
 import { sendEmail } from "@/lib/email/outbox";
-import { callGemini, GEMINI_MODEL, type GeminiRaw } from "@/lib/labeler/gemini";
+import { callGemini, GEMINI_MODEL, GEMINI_MODELS, type GeminiRaw } from "@/lib/labeler/gemini";
 import { callOpenRouter, OPENROUTER_MODELS } from "@/lib/labeler/openrouter";
 import { heuristicLabel } from "@/lib/labeler/heuristic";
 import { parseLabel, type LabelResult } from "@/lib/labeler/schema";
@@ -58,7 +58,14 @@ export function activeProvider(): Provider | null {
   }
   if (cfg.GEMINI_API_KEY) {
     const key = cfg.GEMINI_API_KEY;
-    return { name: "gemini", model: GEMINI_MODEL, call: async (t) => ({ ...(await callGemini(key, t)), model: GEMINI_MODEL, costUsd: null }) };
+    return {
+      name: "gemini",
+      model: GEMINI_MODELS.join(" → "),
+      call: async (t) => {
+        const r = await callGemini(key, t);
+        return { ...r, model: r.model ?? GEMINI_MODEL, costUsd: null };
+      },
+    };
   }
   if (cfg.OPENROUTER_API_KEY) {
     const key = cfg.OPENROUTER_API_KEY;

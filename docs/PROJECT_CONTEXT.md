@@ -4,7 +4,7 @@
 
 ## Session handoff
 - **Current state:** see the latest entry in `CHANGELOG.md`; this block is updated in the same commit.
-- **Last change:** direct Gemini path hardened (thinking LOW, 1024 output tokens, permanent-error mapping); the owner is adding GEMINI_API_KEY (2026-12-02). The OpenRouter key in Vercel returns 401 "User not found".
+- **Last change:** GEMINI_API_KEY set by the owner (key valid); direct Gemini now falls back 3.8 → 3.6 Flash on overload, with a 20 s timeout (2026-12-02).
 - **Next step (blocked on the owner):** (1) ✅ Supabase done; (2) set OPENROUTER_API_KEY (or GEMINI_API_KEY), RESEND_API_KEY, RESEND_FROM; (4) redeploy, then run `BASE_URL=https://glowleaf-creator-outreach-ten.vercel.app TICK_SECRET=<from .env.local> npm run evals`; (5) set up the pg_cron tick (docs/DEPLOYMENT.md) and the GitHub repo secrets APP_URL/TICK_SECRET.
 - **Deploy facts:** Vercel team `vishu-mesa`, project `glowleaf-creator-outreach`. The local `.env.local` (gitignored) holds TICK_SECRET for evals. Deployment protection covers per-deployment URLs; the production alias is public.
 - **How to run (local, no keys needed):**
