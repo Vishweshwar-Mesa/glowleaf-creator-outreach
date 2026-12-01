@@ -4,61 +4,74 @@
 
 /* Calm neutral palette: status badges are the only colour. Every colour is a token with a light and a dark value. */
 :root {
-  --background: #f9f9f9;
-  --foreground: #191919;
-  --card: #ffffff;
-  --card-foreground: #191919;
-  --muted: #f2f2f2;
-  --muted-foreground: #666666;
-  --border: #e4e4e4;
-  --input: #d9d9d9;
-  --ring: #257de0;
-  --primary: #191919;
-  --primary-foreground: #ffffff;
-  --secondary: #f2f2f2;
-  --secondary-foreground: #191919;
-  --overlay: rgb(0 0 0 / 0.35);
+  /* "Botanical serum": cream paper, leaf-green ink, vitamin-C amber. Every colour is a token with a light and a dark value. */
+  --background: #f6f1e7;
+  --foreground: #1c2a22;
+  --card: #fffcf5;
+  --card-foreground: #1c2a22;
+  --muted: #ece5d6;
+  --muted-foreground: #5f6b62;
+  --border: #e0d7c5;
+  --input: #d3c8b2;
+  --ring: #2f6b4f;
+  --primary: #24563f;
+  --primary-foreground: #fbf8f0;
+  --secondary: #e9efe4;
+  --secondary-foreground: #1c2a22;
+  --accent: #e39a2f;
+  --accent-soft: #f7dfb5;
+  --leaf: #2f6b4f;
+  --leaf-soft: #d6e6d6;
+  --overlay: rgb(20 30 24 / 0.35);
+  --glow-a: rgb(227 154 47 / 0.22);
+  --glow-b: rgb(47 107 79 / 0.18);
 
   /* data viz */
-  --chart-accent: #257de0;
-  --chart-muted: #9a9a9a;
-  --chart-track: #cce3fd;
-  --chart-grid: #ececec;
+  --chart-accent: #2f6b4f;
+  --chart-muted: #a49c8b;
+  --chart-track: #d6e6d6;
+  --chart-grid: #e6ddcb;
 
   /* status (fixed roles; always shown with a text label) */
-  --status-good: #0aac23;
-  --status-warning: #fbb315;
-  --status-critical: #dc3c3d;
-  --status-neutral: #8c8c8c;
-  --status-open: #257de0;
+  --status-good: #2f9b57;
+  --status-warning: #e39a2f;
+  --status-critical: #c8483f;
+  --status-neutral: #8f8a7e;
+  --status-open: #3f7fb0;
 }
 
 .dark {
-  --background: #0b0b0b;
-  --foreground: #efefef;
-  --card: #191919;
-  --card-foreground: #efefef;
-  --muted: #232323;
-  --muted-foreground: #9c9c9c;
-  --border: #2e2e2e;
-  --input: #3a3a3a;
-  --ring: #338ced;
-  --primary: #efefef;
-  --primary-foreground: #191919;
-  --secondary: #262626;
-  --secondary-foreground: #efefef;
+  --background: #0d1310;
+  --foreground: #e9eee6;
+  --card: #141c17;
+  --card-foreground: #e9eee6;
+  --muted: #1c2620;
+  --muted-foreground: #9aa79d;
+  --border: #26332b;
+  --input: #34443a;
+  --ring: #86c9a0;
+  --primary: #86c9a0;
+  --primary-foreground: #0d1310;
+  --secondary: #1a2a21;
+  --secondary-foreground: #e9eee6;
+  --accent: #f2b45a;
+  --accent-soft: #3d2f17;
+  --leaf: #86c9a0;
+  --leaf-soft: #1d3326;
   --overlay: rgb(0 0 0 / 0.6);
+  --glow-a: rgb(242 180 90 / 0.10);
+  --glow-b: rgb(134 201 160 / 0.10);
 
-  --chart-accent: #338ced;
-  --chart-muted: #7a7a7a;
-  --chart-track: #1b3a63;
-  --chart-grid: #262626;
+  --chart-accent: #86c9a0;
+  --chart-muted: #6d7a70;
+  --chart-track: #1d3326;
+  --chart-grid: #222d26;
 
-  --status-good: #0aac23;
-  --status-warning: #fbb315;
-  --status-critical: #e25556;
-  --status-neutral: #8a8a8a;
-  --status-open: #338ced;
+  --status-good: #4cbf75;
+  --status-warning: #f2b45a;
+  --status-critical: #e26a5f;
+  --status-neutral: #8a948c;
+  --status-open: #6aa6d6;
 }
 
 @theme inline {
@@ -75,7 +88,12 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-leaf: var(--leaf);
+  --color-leaf-soft: var(--leaf-soft);
   --font-sans: var(--font-geist-sans);
+  --font-display: var(--font-fraunces);
   --font-mono: var(--font-geist-mono);
 }
 
@@ -86,8 +104,31 @@ html.dark {
   color-scheme: dark;
 }
 body {
-  background: var(--background);
+  background:
+    radial-gradient(60rem 30rem at 85% -10%, var(--glow-a), transparent 60%),
+    radial-gradient(50rem 28rem at -10% 10%, var(--glow-b), transparent 60%),
+    var(--background);
+  background-attachment: fixed;
   color: var(--foreground);
+}
+.font-display {
+  font-family: var(--font-fraunces), ui-serif, Georgia, serif;
+  font-optical-sizing: auto;
+  letter-spacing: -0.02em;
+}
+/* Board columns scroll sideways on small screens without the page scrolling. */
+.board-scroll {
+  scrollbar-width: thin;
+  scroll-snap-type: x proximity;
+}
+.board-scroll > * {
+  scroll-snap-align: start;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 *:focus-visible {
   outline: 2px solid var(--ring);

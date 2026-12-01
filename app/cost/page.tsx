@@ -28,7 +28,7 @@ function Tile({ label, value, sub, children }: { label: string; value: string; s
     <Card>
       <CardContent className="flex flex-col gap-2">
         <p className="text-sm text-muted-foreground">{label}</p>
-        <p className="text-2xl font-semibold tracking-tight">{value}</p>
+        <p className="font-display text-3xl font-semibold tracking-tight">{value}</p>
         <p className="text-xs text-muted-foreground">{sub}</p>
         {children}
       </CardContent>
@@ -46,7 +46,7 @@ export default function CostPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight">AI cost</h1>
+        <h1 className="font-display text-3xl font-semibold">AI cost</h1>
         <p className="text-sm text-muted-foreground">
           Every Gemini call is logged with model, tokens and cost. Days run on IST.{" "}
           {data && <>Model <span className="font-mono">{data.model}</span>; active labeler <span className="font-mono">{data.labeler}</span>.</>}

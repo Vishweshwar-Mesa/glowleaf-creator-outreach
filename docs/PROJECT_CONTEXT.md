@@ -4,7 +4,7 @@
 
 ## Session handoff
 - **Current state:** see the latest entry in `CHANGELOG.md`; this block is updated in the same commit.
-- **Last change:** offline labeler fallback + per-route cooldown (ADR 0009); DEMO data (`scripts/load-demo.ts`, `INV-DEMO-xxx`); heuristic negation fix (2026-12-02). Earlier the same day: deal only on a clear yes (ADR 0007), AI Gateway route (ADR 0008), pg_cron tick live.
+- **Last change:** UI redesign (botanical theme, negotiation pipeline board with GSAP Flip, campaign hero, live activity) on top of: offline labeler fallback + route cooldown (ADR 0009), DEMO data, deal only on a clear yes (ADR 0007), AI Gateway route (ADR 0008), pg_cron tick live (2026-12-02).
 - **Next step:** ✅ pg_cron tick every minute (job `glowleaf-tick`, verified 200). Gemini free key is rate-limited (pace evals with EVAL_REPLY_PAUSE_MS=8000); AI Gateway needs a card on the Vercel account; UI redesign with GSAP (requested); owner still to set `RESEND_FROM` and share the Mesa Excel template.
 - **Deploy facts:** Vercel team `vishu-mesa`, project `glowleaf-creator-outreach`. The local `.env.local` (gitignored) holds TICK_SECRET for evals. Deployment protection covers per-deployment URLs; the production alias is public.
 - **Demo data:** `BASE_URL=https://glowleaf-creator-outreach-ten.vercel.app npx tsx scripts/load-demo.ts` (uploads `public/demo-roster.xlsx`, plays replies 8 s apart).
@@ -63,7 +63,9 @@ Clean list to copy by hand: Upload (trigger) → Parse + validate (input) → Fe
 ## UI notes
 - Status colours: CONFIRMED green, DECLINED red, NO_RESPONSE grey, ESCALATED amber, open states blue. Always a dot plus a text label.
 - Theme: `components/theme-provider.tsx` (system default) and `components/theme-toggle.tsx` (stored in localStorage `glowleaf-theme`).
-- Checked visually in light and dark with headless Chrome (desktop, plus 500 px: the table scrolls inside its card).
+- Look: "botanical serum" tokens in `app/globals.css` (cream / leaf green / amber; dark green-black), Fraunces for display type (`font-display`). Motion: GSAP 3.15 via `components/motion.ts`; the pipeline board uses Flip (`usePoll(..., beforeData)` records positions before each poll renders). Everything respects `prefers-reduced-motion`.
+- Headless screenshots: pass `--force-prefers-reduced-motion`, because GSAP lag-smoothing stalls under Chrome's virtual time.
+- Checked visually in light and dark with headless Chrome (desktop, plus 500 px: board lanes scroll sideways inside the page).
 
 ## Key rules (from the brief; enforced in code)
-Standard fee first; ask ≤ max → confirm at the ask; ask > max → one counter at max, never beyond; still above → polite no (DECLINED). A deal needs a clear yes to a specific fee. Exclusivity/ad-reuse → ESCALATED + "ESCALATION [INV-xxx]" email to the manager. Unclear → ask once, then DECLINED. No reply → one reminder, then NO_RESPONSE. Opt-out → DECLINED immediately, never emailed again. Creator subjects start with `[INV-xxx]`. One "Creator outreach summary" within 2 h. An incomplete file sends nothing to creators.
+Standard fee first; ask ≤ max → "we can do Rs X, please confirm", CONFIRMED only on a clear yes (a clear yes naming a fee ≤ max confirms at once); ask > max → one counter at max, never beyond; still above → polite no (DECLINED). A deal needs a clear yes to a specific fee. Exclusivity/ad-reuse not mentioned in the deliverables → ESCALATED + "ESCALATION [INV-xxx]" email to the manager. Unclear → ask once, then DECLINED. No reply → one reminder, then NO_RESPONSE. Opt-out → DECLINED immediately, never emailed again. Creator subjects start with `[INV-xxx]`. One "Creator outreach summary" within 2 h. An incomplete file sends nothing to creators.

@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, FileUp } from "lucide-react";
 import { Button } from "./ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
+import { cn } from "@/lib/utils";
 
 interface Result {
   httpStatus?: number;
@@ -17,6 +18,7 @@ export function UploadCard({ onDone }: { onDone: () => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ status: number; body: Result } | null>(null);
+  const [drag, setDrag] = useState(false);
 
   async function upload(file: File) {
     setBusy(true);
@@ -47,7 +49,25 @@ export function UploadCard({ onDone }: { onDone: () => void }) {
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDrag(true);
+          }}
+          onDragLeave={() => setDrag(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDrag(false);
+            const f = e.dataTransfer.files?.[0];
+            if (f) upload(f);
+          }}
+          className={cn(
+            "flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-border bg-background/50 px-4 py-6 text-center transition-colors",
+            drag && "border-[var(--leaf)] bg-leaf-soft/60",
+          )}
+        >
+          <p className="text-sm text-muted-foreground">Drop the roster here, or</p>
+        <div className="flex flex-wrap items-center justify-center gap-2">
           <input
             ref={input}
             type="file"
@@ -60,9 +80,13 @@ export function UploadCard({ onDone }: { onDone: () => void }) {
             <FileUp className="size-4" aria-hidden />
             {busy ? "Uploading…" : "Choose file"}
           </Button>
-          <a href="/sample-roster.json" download className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
-            Download sample file
-          </a>
+        </div>
+          <p className="text-xs text-muted-foreground">
+            Try it:{" "}
+            <a href="/demo-roster.xlsx" download className="underline underline-offset-4 hover:text-foreground">demo roster (.xlsx, marked DEMO)</a>
+            {" · "}
+            <a href="/sample-roster.json" download className="underline underline-offset-4 hover:text-foreground">sample (.json)</a>
+          </p>
         </div>
         {result && (
           <div role="status" className="rounded-lg border border-border bg-muted/50 p-3 text-sm">

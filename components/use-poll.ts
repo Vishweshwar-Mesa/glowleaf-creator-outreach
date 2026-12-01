@@ -1,8 +1,15 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 
-/** Fetch JSON on mount, then every `ms`; `reload()` refetches immediately. */
-export function usePoll<T>(url: string | null, ms = 15000) {
+/**
+ * Fetch JSON on mount, then every `ms`; `reload()` refetches immediately.
+ * `beforeData` (optional) runs right before new data is stored, e.g. to record layout for a Flip animation.
+ */
+export function usePoll<T>(url: string | null, ms = 15000, beforeData?: RefObject<(() => void) | null>) {
+  const before = useRef(beforeData);
+  useEffect(() => {
+    before.current = beforeData;
+  }, [beforeData]);
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
@@ -17,6 +24,7 @@ export function usePoll<T>(url: string | null, ms = 15000) {
           if (!alive) return;
           if (!r.ok) setError(body?.error ?? `HTTP ${r.status}`);
           else {
+            before.current?.current?.();
             setData(body);
             setError(null);
           }
