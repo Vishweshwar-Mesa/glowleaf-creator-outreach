@@ -70,7 +70,7 @@ function keyDiagnostics(cfg: ReturnType<typeof getConfig>) {
   const check = (v: string | undefined, prefix: string) => ({ set: !!v, prefix_ok: !!v && v.trim().startsWith(prefix), trimmed: !!v && v === v.trim() });
   return {
     openrouter: check(cfg.OPENROUTER_API_KEY, "sk-or-"),
-    gemini: { set: !!cfg.GEMINI_API_KEY },
+    gemini: check(cfg.GEMINI_API_KEY, "AIza"),
     resend: check(cfg.RESEND_API_KEY, "re_"),
     resend_from: { set: !!cfg.RESEND_FROM },
     supabase: { set: !!cfg.SUPABASE_URL && !!cfg.SUPABASE_SERVICE_ROLE_KEY },

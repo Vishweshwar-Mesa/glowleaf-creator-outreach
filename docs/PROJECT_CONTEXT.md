@@ -4,7 +4,7 @@
 
 ## Session handoff
 - **Current state:** see the latest entry in `CHANGELOG.md`; this block is updated in the same commit.
-- **Last change:** brief check against the Mesa PDF: escalation subject made exact; `/api/status.keys` diagnostics; AI failure events (2026-12-02). Note: Vercel Sensitive env vars read back as `[sensitive]` from the CLI, so use `/api/status.keys` instead.
+- **Last change:** direct Gemini path hardened (thinking LOW, 1024 output tokens, permanent-error mapping); the owner is adding GEMINI_API_KEY (2026-12-02). The OpenRouter key in Vercel returns 401 "User not found".
 - **Next step (blocked on the owner):** (1) ✅ Supabase done; (2) set OPENROUTER_API_KEY (or GEMINI_API_KEY), RESEND_API_KEY, RESEND_FROM; (4) redeploy, then run `BASE_URL=https://glowleaf-creator-outreach-ten.vercel.app TICK_SECRET=<from .env.local> npm run evals`; (5) set up the pg_cron tick (docs/DEPLOYMENT.md) and the GitHub repo secrets APP_URL/TICK_SECRET.
 - **Deploy facts:** Vercel team `vishu-mesa`, project `glowleaf-creator-outreach`. The local `.env.local` (gitignored) holds TICK_SECRET for evals. Deployment protection covers per-deployment URLs; the production alias is public.
 - **How to run (local, no keys needed):**

@@ -46,3 +46,14 @@ describe("label schema (G-b)", () => {
   it("rejects negative fees", () => expect(parseLabel({ intent: "accept", fee: -5, out_of_brief: false, out_of_brief_topic: null }, "x").ok).toBe(false));
   it("system prompt contains no fee limits", () => expect(SYSTEM_PROMPT).not.toMatch(/max_fee|14000|maximum fee|budget/i));
 });
+
+import { toLabelerError } from "@/lib/labeler/gemini";
+import { PermanentError } from "@/lib/retry";
+describe("gemini error mapping (G-h)", () => {
+  it("bad key / bad request are permanent; 429 and 5xx retry", () => {
+    expect(toLabelerError(Object.assign(new Error("API key not valid"), { status: 400 }))).toBeInstanceOf(PermanentError);
+    expect(toLabelerError(Object.assign(new Error("denied"), { status: 403 }))).toBeInstanceOf(PermanentError);
+    expect(toLabelerError(Object.assign(new Error("slow down"), { status: 429 }))).not.toBeInstanceOf(PermanentError);
+    expect(toLabelerError(Object.assign(new Error("oops"), { status: 503 }))).not.toBeInstanceOf(PermanentError);
+  });
+});

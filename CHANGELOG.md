@@ -2,6 +2,11 @@
 
 All changes, newest first. Each entry: **what** changed, **why**, **how**.
 
+## 2026-12-02 — Direct Gemini path hardened
+- **What:** `callGemini` sets `thinkingConfig.thinkingLevel = LOW` and `maxOutputTokens 1024` (so thinking cannot cut off the JSON), trims the key, and maps SDK errors: 4xx other than 408/429 → `PermanentError` (escalate at once, no retries), 429/5xx → retry 1s/2s/4s. `/api/status.keys.gemini` now checks the `AIza` prefix.
+- **Why:** the owner is adding a Google AI Studio key (`GEMINI_API_KEY`, which takes precedence over OpenRouter); this path had not run live yet.
+- **How:** `lib/labeler/gemini.ts` (`toLabelerError`), with a test in `tests/labeler.test.ts`. 79 tests, 22/22 local evals.
+
 ## 2026-12-02 — Brief check: exact escalation subject; key diagnostics
 - **What:** (1) the escalation email subject is now exactly `ESCALATION [INV-xxx]`, as written in the brief (details stay in the body); unit test and eval E08 assert exact equality. (2) `/api/status` → `keys` reports, per provider key, `set` / `prefix_ok` / `trimmed` booleans (never values). (3) A failed AI call writes an `ai_call_failed` event with the provider's error text. (4) Keys are `.trim()`med before use.
 - **Why:** checked against the Mesa PDF brief, an exact-match grader would fail the old subject. The keys are Vercel "Sensitive" variables, so `vercel env pull` returns the placeholder `[sensitive]` and they can't be inspected from the CLI; earlier "11-character key" readings were that placeholder. The deployed app must report key health itself.

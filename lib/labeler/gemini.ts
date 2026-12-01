@@ -1,4 +1,5 @@
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
+import { PermanentError } from "@/lib/retry";
 
 export const GEMINI_MODEL = "gemini-3.8-flash";
 
@@ -33,8 +34,15 @@ export interface GeminiRaw {
   outputTokens: number;
 }
 
+/** 4xx other than 408/429 (bad key, bad request, model not found) will not improve on retry → escalate now. */
+export function toLabelerError(e: unknown): Error {
+  const status = typeof e === "object" && e && "status" in e ? Number((e as { status: unknown }).status) : NaN;
+  const msg = `gemini ${Number.isFinite(status) ? status : "error"}: ${(e instanceof Error ? e.message : String(e)).slice(0, 200)}`;
+  return status >= 400 && status < 500 && status !== 408 && status !== 429 ? new PermanentError(msg) : new Error(msg);
+}
+
 export async function callGemini(apiKey: string, reply: string): Promise<GeminiRaw> {
-  const ai = new GoogleGenAI({ apiKey });
+  const ai = new GoogleGenAI({ apiKey: apiKey.trim() });
   const res = await ai.models.generateContent({
     model: GEMINI_MODEL,
     contents: [{ role: "user", parts: [{ text: `<reply>\n${reply.replaceAll("</reply>", "")}\n</reply>` }] }],
@@ -43,8 +51,11 @@ export async function callGemini(apiKey: string, reply: string): Promise<GeminiR
       responseMimeType: "application/json",
       responseJsonSchema: RESPONSE_SCHEMA,
       temperature: 0,
-      maxOutputTokens: 512,
+      maxOutputTokens: 1024,
+      thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
     },
+  }).catch((e) => {
+    throw toLabelerError(e);
   });
   const u = res.usageMetadata ?? {};
   return {
