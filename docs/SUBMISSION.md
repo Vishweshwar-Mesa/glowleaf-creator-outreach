@@ -6,7 +6,7 @@
 | B. Case tests pass | 20 | `docs/API.md`: upload .xlsx/JSON, replies, summary; tolerant of other field names and headers | ✅ 58/58 evals (graded production) |
 | C. Output as expected | 15 | `GET /api/summary` lines `INV-001 \| CONFIRMED \| 12000`; `ESCALATION [INV-xxx]`; `Creator outreach summary` | ✅ |
 | D. Exceptions as expected | 15 | Incomplete file → 422 + manager told, nothing sent; bad input → 4xx, never 5xx | ✅ E15-E18, E44-E47, E57 |
-| E. Demo video | 20 | `glowleaf-demo.mp4` (under 10 MB, voiceover + subtitles) and `glowleaf-demo-no-voice.mp4` + `.srt` to record your own voice | ✅ produced; upload and set to "anyone with the link" |
+| E. Demo video | 20 | https://drive.google.com/file/d/1KEdwpOpNeF1r_7qcKFHSbmpIqjwBbmv5/view (public) · in the repo: `docs/demo/glowleaf-demo.mp4` (54 s, 2.1 MB, voiceover + subtitles) and `glowleaf-demo.srt` | ✅ |
 | F. GitHub repository | 10 | https://github.com/Vishweshwar-Mesa/glowleaf-creator-outreach (public) | ✅ |
 | G. Vercel deployment | 10 | https://glowleaf-creator-outreach-ten.vercel.app; `/api/status` → `commit` equals the repo's HEAD | ✅ |
 

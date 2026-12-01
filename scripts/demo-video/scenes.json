@@ -1,0 +1,38 @@
+[
+ {
+  "id": "overview",
+  "text": "This is Glowleaf Creator Outreach, live on Vercel. The overview shows every campaign, the deals confirmed, and fees kept under the approved maximum."
+ },
+ {
+  "id": "broken",
+  "text": "The manager uploads a roster. A broken file is rejected, the manager is told why, and no creator is emailed."
+ },
+ {
+  "id": "upload",
+  "text": "A correct file invites every creator at their standard fee."
+ },
+ {
+  "id": "accept",
+  "text": "Creators reply in their own words. A clear yes is a confirmed deal."
+ },
+ {
+  "id": "propose",
+  "text": "A higher fee within the maximum is offered back, and confirmed only after a yes."
+ },
+ {
+  "id": "counter",
+  "text": "Above the maximum, we counter once at the maximum, then politely say no."
+ },
+ {
+  "id": "escalate",
+  "text": "Exclusivity goes to the manager in a separate escalation email."
+ },
+ {
+  "id": "summary",
+  "text": "No reply gets one reminder, then no response. The manager gets one summary email in the brief's exact format."
+ },
+ {
+  "id": "close",
+  "text": "Fifty eight automated tests pass. A live copy sends real email through Gmail."
+ }
+]

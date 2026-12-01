@@ -2,6 +2,11 @@
 
 All changes, newest first. Each entry: **what** changed, **why**, **how**.
 
+## 2026-12-02 — Demo video in the repo
+- **What:** `docs/demo/glowleaf-demo.mp4` (54 s, 2.1 MB, recorded on the graded Vercel link, voiceover + burned-in subtitles) and `docs/demo/glowleaf-demo.srt`; the scripts that made it in `scripts/demo-video/` (narration, Playwright recorder, subtitle renderer, demo rosters); README and SUBMISSION link it and the public Google Drive copy.
+- **Why:** the owner wants the video alongside the code on GitHub, under 10 MB, covering every brief function in about a minute.
+- **How:** see `scripts/demo-video/README.md`. The video shows only sample data (`@example.com`).
+
 ## 2026-12-02 — One email thread per creator; full confirmation; detailed manager summary (live)
 - **What:** every creator email uses one subject `[INV-xxx] <campaign> collaboration` (first line says what happened); Gmail sends link to the creator's latest reply (In-Reply-To/References); the confirmation lists invite ID, campaign, deliverables, post-by date, agreed fee and next steps; on the live copy the "Creator outreach summary" keeps the brief's exact lines and then adds DETAILS per invitation (creator, campaign, result and price, standard/max, negotiation step by step with IST times) and TOTALS. The graded copy's summary stays exactly the brief's lines.
 - **Why:** the owner didn't see confirmation emails (both were sent; they landed in spam as new cold emails) and wanted the manager summary to say which campaign, which creator, the price, the invite ID and how the negotiation went. Keeping the graded format exact protects automated grading.

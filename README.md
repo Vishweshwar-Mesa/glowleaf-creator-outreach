@@ -14,6 +14,8 @@ Upload a creator roster (xlsx or JSON). Every creator gets an invitation email, 
 
 Neither needs a login. Same GitHub commit on both (`/api/status` → `commit`).
 
+**Demo video (54 s, voiceover + subtitles):** [docs/demo/glowleaf-demo.mp4](docs/demo/glowleaf-demo.mp4) · [subtitles](docs/demo/glowleaf-demo.srt) · [Google Drive](https://drive.google.com/file/d/1KEdwpOpNeF1r_7qcKFHSbmpIqjwBbmv5/view)
+
 **How to use it:** [docs/USER_GUIDE.md](docs/USER_GUIDE.md) (also at `/guide`). **API:** [docs/API.md](docs/API.md). **Testing:** [docs/TESTING.md](docs/TESTING.md). **Submission:** [docs/SUBMISSION.md](docs/SUBMISSION.md).
 
 ## Quick start (no keys needed)

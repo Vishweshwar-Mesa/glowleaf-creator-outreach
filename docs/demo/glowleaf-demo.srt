@@ -1,0 +1,47 @@
+1
+00:00:00,000 --> 00:00:03,140
+This is Glowleaf Creator Outreach, live on Vercel.
+
+2
+00:00:03,140 --> 00:00:09,619
+The overview shows every campaign, the deals confirmed, and fees kept under the approved maximum.
+
+3
+00:00:09,619 --> 00:00:11,580
+The manager uploads a roster.
+
+4
+00:00:11,580 --> 00:00:17,250
+A broken file is rejected, the manager is told why, and no creator is emailed.
+
+5
+00:00:17,250 --> 00:00:21,100
+A correct file invites every creator at their standard fee.
+
+6
+00:00:21,100 --> 00:00:25,699
+Creators reply in their own words. A clear yes is a confirmed deal.
+
+7
+00:00:25,699 --> 00:00:30,899
+A higher fee within the maximum is offered back, and confirmed only after a yes.
+
+8
+00:00:30,899 --> 00:00:36,000
+Above the maximum, we counter once at the maximum, then politely say no.
+
+9
+00:00:36,000 --> 00:00:40,329
+Exclusivity goes to the manager in a separate escalation email.
+
+10
+00:00:40,329 --> 00:00:43,439
+No reply gets one reminder, then no response.
+
+11
+00:00:43,439 --> 00:00:48,189
+The manager gets one summary email in the brief's exact format.
+
+12
+00:00:48,189 --> 00:00:53,630
+Fifty eight automated tests pass. A live copy sends real email through Gmail.
