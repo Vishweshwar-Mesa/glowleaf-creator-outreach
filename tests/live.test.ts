@@ -18,11 +18,14 @@ describe("secrets at rest", () => {
 });
 
 describe("Gmail message format", () => {
-  it("plain text, UTF-8, our marker header, base64url", () => {
-    const raw = buildRaw({ from: "Glowleaf Partnerships <manager@example.com>", to: "a@example.com", subject: "[INV-001] Hello ₹", body: "Fee Rs 12,000 ✓", tag: "k1" });
+  it("plain readable text (not base64), our marker, unsubscribe header, base64url wrapper", () => {
+    const raw = buildRaw({ from: '"Vishu (Glowleaf)" <manager@example.com>', to: "a@example.com", subject: "[INV-001] Hello ₹", body: "Hi Riya,\nFee Rs 12,000 ✓", tag: "k1", unsubscribe: "manager@example.com" });
     const text = Buffer.from(raw.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
     expect(text).toContain(`${OUTBOUND_HEADER}: k1`);
+    expect(text).toContain("Content-Transfer-Encoding: 8bit");
+    expect(text).toContain("List-Unsubscribe: <mailto:manager@example.com?subject=STOP>");
     expect(text).toMatch(/Subject: =\?UTF-8\?B\?/);
+    expect(text).toContain("Hi Riya,\r\nFee Rs 12,000 ✓");
     expect(raw).not.toMatch(/[+/=]/);
   });
 });

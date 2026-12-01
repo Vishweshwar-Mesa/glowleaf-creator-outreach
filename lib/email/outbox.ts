@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { Resend } from "resend";
-import { buildRaw, sendGmail } from "@/lib/google/gmail";
+import { buildRaw, displayName, sendGmail } from "@/lib/google/gmail";
 import { getStore } from "@/lib/store";
-import { accessToken } from "@/lib/services/gmail-connection";
+import { accessToken, getConnection } from "@/lib/services/gmail-connection";
 import { getConfig, LIMITS } from "@/lib/config";
 import { dayStartIso } from "@/lib/clock";
 import { withRetry } from "@/lib/retry";
@@ -47,12 +47,23 @@ let senderOverride: Sender | undefined;
 export const setSender = (s: Sender | undefined) => (senderOverride = s);
 
 /** Gmail (manager's account via OAuth): follow-ups go into the same Gmail thread as the invite. */
+let lastGmailSend = 0;
+const GMAIL_SPACING_MS = 2500;
+
 async function gmailSender(e: Email): Promise<string> {
   const store = getStore();
   const { token, email } = await accessToken(store);
+  // A person doesn't send identical emails to five people in the same second: space sends out.
+  const wait = lastGmailSend + GMAIL_SPACING_MS - Date.now();
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  lastGmailSend = Date.now();
+  // The sender's real name with the brand in brackets: a brand-only name on a personal address reads as impersonation.
+  const who = (await getConnection(store))?.name?.trim();
+  const from = `${displayName(who ? `${who} (Glowleaf)` : "Glowleaf Partnerships")} <${email}>`;
+  const creator = !MANAGER_KINDS.has(e.kind);
   const prior = e.invitation_id ? (await store.listEmails({ invitation_id: e.invitation_id })).map((x) => x.provider_id).find((p) => p?.startsWith("gmail:")) : undefined;
   const threadId = prior?.split(":")[2];
-  const raw = buildRaw({ from: `Glowleaf Partnerships <${email}>`, to: e.to, subject: e.subject, body: e.body, tag: e.idempotency_key.slice(0, 120) });
+  const raw = buildRaw({ from, to: e.to, subject: e.subject, body: e.body, tag: e.idempotency_key.slice(0, 120), unsubscribe: creator ? email : undefined });
   const r = await sendGmail(token, raw, threadId);
   return `gmail:${r.id}:${r.threadId}`;
 }

@@ -10,21 +10,29 @@ const b64url = (s: string) => Buffer.from(s, "utf8").toString("base64").replace(
 /** RFC 2047 encoded-word for non-ASCII header text. */
 const encHeader = (s: string) => (/^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${Buffer.from(s, "utf8").toString("base64")}?=`);
 
-/** A plain-text RFC 5322 message, base64url-encoded for the Gmail API. */
-export function buildRaw(m: { from: string; to: string; subject: string; body: string; inReplyTo?: string; tag: string }): string {
+/**
+ * A plain-text RFC 5322 message, base64url-encoded for the Gmail API (the API's own wrapper; the body itself
+ * is sent as ordinary 8-bit text like a person's email, not base64, which spam filters associate with bulk mail).
+ * `unsubscribe` adds the standard List-Unsubscribe header (mailto) that mailbox providers look for.
+ */
+export function buildRaw(m: { from: string; to: string; subject: string; body: string; inReplyTo?: string; tag: string; unsubscribe?: string }): string {
   const headers = [
     `From: ${m.from}`,
     `To: ${m.to}`,
     `Subject: ${encHeader(m.subject)}`,
+    `Date: ${new Date().toUTCString().replace("GMT", "+0000")}`,
     "MIME-Version: 1.0",
     "Content-Type: text/plain; charset=UTF-8",
-    "Content-Transfer-Encoding: base64",
+    "Content-Transfer-Encoding: 8bit",
     `${OUTBOUND_HEADER}: ${m.tag}`,
+    ...(m.unsubscribe ? [`List-Unsubscribe: <mailto:${m.unsubscribe}?subject=STOP>`] : []),
     ...(m.inReplyTo ? [`In-Reply-To: ${m.inReplyTo}`, `References: ${m.inReplyTo}`] : []),
   ];
-  const body = Buffer.from(m.body, "utf8").toString("base64").replace(/(.{76})/g, "$1\r\n");
-  return b64url(`${headers.join("\r\n")}\r\n\r\n${body}`);
+  return b64url(`${headers.join("\r\n")}\r\n\r\n${m.body.replace(/\r?\n/g, "\r\n")}`);
 }
+
+/** RFC 5322 display name: quoted, with quotes and backslashes escaped. */
+export const displayName = (name: string) => `"${name.replace(/["\\]/g, "")}"`;
 
 async function call<T>(token: string, path: string, init: RequestInit = {}, f: Fetch = fetch): Promise<T> {
   const r = await f(API + path, { ...init, headers: { authorization: `Bearer ${token}`, "content-type": "application/json", ...(init.headers ?? {}) } });
