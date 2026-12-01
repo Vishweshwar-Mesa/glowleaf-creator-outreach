@@ -4,7 +4,7 @@
 
 ## Session handoff
 - **Current state:** see the latest entry in `CHANGELOG.md`; this block is updated in the same commit.
-- **Last change:** Gmail deliverability fixes (personal sender name, plain body, List-Unsubscribe, spaced sends); first live invites were landing in spam (2026-12-02).
+- **Last change:** one email thread per creator, full confirmation details, detailed manager summary on the live copy (graded summary unchanged) (2026-12-02).
 - **Next step (owner):** remove GOOGLE_CLIENT_ID/SECRET from the graded project (added there by mistake); on the live copy open Settings → Connect Gmail → Send me a test email; then a + -address test campaign. Demo video paused.
 - **Two copies:** graded `glowleaf-creator-outreach` (sandbox, open, schema public) and live `glowleaf-outreach-live` (Gmail, no login, schema live). LIVE_TICK_SECRET is in `.env.local`.
 - **Deploy facts:** Vercel team `vishu-mesa`, project `glowleaf-creator-outreach`. The local `.env.local` (gitignored) holds TICK_SECRET for evals. Deployment protection covers per-deployment URLs; the production alias is public.
@@ -91,4 +91,4 @@ Copy-by-hand list: Manager uploads roster or picks creators from the bank (Trigg
 - Checked visually in light and dark with headless Chrome (desktop, plus 500 px: board lanes scroll sideways inside the page).
 
 ## Key rules (from the brief; enforced in code)
-Standard fee first; ask ≤ max → "we can do Rs X, please confirm", CONFIRMED only on a clear yes (a clear yes naming a fee ≤ max confirms at once); ask > max → one counter at max, never beyond; still above → polite no (DECLINED). A deal needs a clear yes to a specific fee. Exclusivity/ad-reuse not mentioned in the deliverables → ESCALATED + "ESCALATION [INV-xxx]" email to the manager. Unclear → ask once, then DECLINED. No reply → one reminder, then NO_RESPONSE. Opt-out → DECLINED immediately, never emailed again. Creator subjects start with `[INV-xxx]`. One "Creator outreach summary" within 2 h. An incomplete file sends nothing to creators.
+Standard fee first; ask ≤ max → "we can do Rs X, please confirm", CONFIRMED only on a clear yes (a clear yes naming a fee ≤ max confirms at once); ask > max → one counter at max, never beyond; still above → polite no (DECLINED). A deal needs a clear yes to a specific fee. Exclusivity/ad-reuse not mentioned in the deliverables → ESCALATED + "ESCALATION [INV-xxx]" email to the manager. Unclear → ask once, then DECLINED. No reply → one reminder, then NO_RESPONSE. Opt-out → DECLINED immediately, never emailed again. Creator subjects start with `[INV-xxx]` (one thread subject per invitation). One "Creator outreach summary" within 2 h. An incomplete file sends nothing to creators.

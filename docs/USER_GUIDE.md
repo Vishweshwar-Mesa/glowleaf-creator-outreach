@@ -3,7 +3,7 @@
 What the system does, page by page, and what every button does. For how it is built, see `docs/ARCHITECTURE.md`; for the rules, `docs/GUARDRAILS.md`.
 
 ## What happens to every invitation
-1. **Invite.** The creator gets an email with their standard fee. Subject starts with the invite ID, e.g. `[INV-001]`.
+1. **Invite.** The creator gets an email with their standard fee. Every email to that creator uses one subject, `[INV-001] <campaign> collaboration`, so the whole negotiation is one thread.
 2. **Reply.** The AI only reads the reply and labels it (yes, no, fee ask, question, opt-out, out-of-brief). It never sees fees. Code then decides:
    - Clear **yes** → **Confirmed** at that fee.
    - A **fee within the approved max** → "We can do Rs X, please confirm". Confirmed only after a clear yes.
@@ -12,7 +12,8 @@ What the system does, page by page, and what every button does. For how it is bu
    - **Unclear** → asked once to clarify; still unclear → **Declined**.
    - **"Don't email me"** → **Declined** at once, and never emailed again in any campaign.
 3. **No reply.** One reminder after 40 minutes; still nothing after 80 minutes → **No response**.
-4. **Summary.** When every invitation in an upload is final (at the latest 105 minutes after it started), the manager gets one email, "Creator outreach summary", with one line per invitation: `INV-001 | CONFIRMED | 12000`.
+4. **Confirmation.** A confirmed creator gets the booking details: invite ID, campaign, deliverables, post-by date, agreed fee and next steps.
+5. **Summary.** When every invitation in an upload is final (at the latest 105 minutes after it started), the manager gets one email, "Creator outreach summary", with one line per invitation: `INV-001 | CONFIRMED | 12000`. On the live copy the same email continues with a **details** section: for each invitation the creator, campaign, result and price against the standard fee and approved max, and the negotiation step by step with times, then totals.
 
 Statuses: **Invited**, **Negotiating** (counter, proposal or clarification out), then one of **Confirmed**, **Declined**, **No response**, **Needs your decision**.
 

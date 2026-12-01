@@ -26,7 +26,7 @@ Accepted keys: `invite_id` (or `inviteId`, `invite`, or a `subject` containing `
 Response: `{"invite_id":"INV-001","status":"COUNTERED","decision":"propose","labeler":"…"}`. 404 for an unknown invite, 400 for a malformed body.
 
 ## 3. Read the results
-- `GET /api/summary` → the manager's lines for the latest upload: `{"all_final":true,"summary_sent":true,"summary_subject":"Creator outreach summary","lines":["INV-001 | CONFIRMED | 12000", …]}`. `?upload_id=` or `?campaign_id=`; `&format=text` returns just the lines.
+- `GET /api/summary` → the manager's lines (the graded copy's summary email is exactly these lines; the live copy's email adds a details section below them) for the latest upload: `{"all_final":true,"summary_sent":true,"summary_subject":"Creator outreach summary","lines":["INV-001 | CONFIRMED | 12000", …]}`. `?upload_id=` or `?campaign_id=`; `&format=text` returns just the lines.
 - `GET /api/status` → every invitation (`invite_id`, `status`, `offered_fee`, `agreed_fee`, `escalation_reason`, …).
 - `GET /api/outbox?invite_id=INV-001` (or `?to=`, `?upload_id=`) → every email: `kind` (invite, reminder, propose, counter, clarify, confirm, decline, holding, escalation, summary, validation_error), `to`, `subject`, `body`, `created_at`.
 

@@ -2,6 +2,11 @@
 
 All changes, newest first. Each entry: **what** changed, **why**, **how**.
 
+## 2026-12-02 — One email thread per creator; full confirmation; detailed manager summary (live)
+- **What:** every creator email uses one subject `[INV-xxx] <campaign> collaboration` (first line says what happened); Gmail sends link to the creator's latest reply (In-Reply-To/References); the confirmation lists invite ID, campaign, deliverables, post-by date, agreed fee and next steps; on the live copy the "Creator outreach summary" keeps the brief's exact lines and then adds DETAILS per invitation (creator, campaign, result and price, standard/max, negotiation step by step with IST times) and TOTALS. The graded copy's summary stays exactly the brief's lines.
+- **Why:** the owner didn't see confirmation emails (both were sent; they landed in spam as new cold emails) and wanted the manager summary to say which campaign, which creator, the price, the invite ID and how the negotiation went. Keeping the graded format exact protects automated grading.
+- **How:** `lib/email/templates.ts` (`threadSubject`, `M.summary(lines, details)`), `lib/services/summary-report.ts`, `lib/services/tick.ts`, `lib/email/outbox.ts`; ADR 0004 amended; `tests/summary-report.test.ts`. 145 tests, local evals 58/58.
+
 ## 2026-12-02 — Creator emails written like a person's note
 - **What:** invite and reminder rewritten in a first-person, conversational voice ("I'm writing from Glowleaf, a skincare brand in Mumbai… We'd pay Rs X… just reply yes"); subjects "[INV-xxx] <campaign>: would you like to work with us?" and "[INV-xxx] Following up: <campaign>"; footer "(Not for you? Just reply "stop"…)" instead of an unsubscribe-style line. Same facts: fee, deliverables, deadline, how to reply.
 - **Why:** first-contact emails were landing in spam; marketing-template phrasing ("Collaboration invite", "Fee:", "reply STOP") is a content signal, on top of the sender fixes in the previous entry.

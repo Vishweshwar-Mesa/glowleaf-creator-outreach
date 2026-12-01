@@ -63,7 +63,11 @@ async function gmailSender(e: Email): Promise<string> {
   const creator = !MANAGER_KINDS.has(e.kind);
   const prior = e.invitation_id ? (await store.listEmails({ invitation_id: e.invitation_id })).map((x) => x.provider_id).find((p) => p?.startsWith("gmail:")) : undefined;
   const threadId = prior?.split(":")[2];
-  const raw = buildRaw({ from, to: e.to, subject: e.subject, body: e.body, tag: e.idempotency_key.slice(0, 120), unsubscribe: creator ? email : undefined });
+  // Answer inside the conversation: link to the creator's latest reply (its Message-ID), so it threads for them too.
+  const lastReply = e.invitation_id
+    ? (await store.listReplies({ invitation_id: e.invitation_id })).map((r) => r.dedupe_key).filter((k) => k.startsWith("msg:<")).at(-1)?.slice(4)
+    : undefined;
+  const raw = buildRaw({ from, to: e.to, subject: e.subject, body: e.body, tag: e.idempotency_key.slice(0, 120), unsubscribe: creator ? email : undefined, inReplyTo: lastReply });
   const r = await sendGmail(token, raw, threadId);
   return `gmail:${r.id}:${r.threadId}`;
 }

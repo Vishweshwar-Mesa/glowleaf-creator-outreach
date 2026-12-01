@@ -3,6 +3,7 @@ import { advance, now as clockNow } from "@/lib/clock";
 import { dueTimer, summaryDue } from "@/lib/engine/timers";
 import { sendEmail } from "@/lib/email/outbox";
 import { M, T, summaryLine } from "@/lib/email/templates";
+import { summaryDetails } from "./summary-report";
 import type { Store } from "@/lib/store/types";
 import type { FinalStatus } from "@/lib/types";
 import { isFinal } from "@/lib/types";
@@ -51,7 +52,9 @@ export async function runTick(store: Store, opts: { advanceMinutes?: number }): 
       const lines = invs
         .filter((i) => i.manager_email === m)
         .map((i) => summaryLine(i.invite_id, i.status as FinalStatus, i.agreed_fee));
-      await sendEmail(store, { idempotencyKey: `summary:${up.id}:${m}`, kind: "summary", to: m, ...M.summary(lines), upload_id: up.id, now });
+      // Graded/sandbox copy: exactly the brief's lines. Live copy: the same lines, then the manager's detailed report.
+      const details = cfg.EMAIL_MODE === "live" ? await summaryDetails(store, invs.filter((i) => i.manager_email === m)) : undefined;
+      await sendEmail(store, { idempotencyKey: `summary:${up.id}:${m}`, kind: "summary", to: m, ...M.summary(lines, details), upload_id: up.id, now });
     }
     await store.updateUpload(up.id, { summary_sent_at: ts });
     out.summaries.push(up.id);
