@@ -4,8 +4,8 @@
 
 ## Session handoff
 - **Current state:** see the latest entry in `CHANGELOG.md`; this block is updated in the same commit.
-- **Last change:** one email thread per creator, full confirmation details, detailed manager summary on the live copy (graded summary unchanged) (2026-12-02).
-- **Next step (owner):** remove GOOGLE_CLIENT_ID/SECRET from the graded project (added there by mistake); on the live copy open Settings → Connect Gmail → Send me a test email; then a + -address test campaign. Demo video paused.
+- **Last change:** demo video (54 s, voiceover + subtitles, recorded on the graded link) in `docs/demo/` and on Google Drive (public); scripts in `scripts/demo-video/` (2026-12-02).
+- **Next step (owner):** submit the form (graded link, repo, Drive video link; see docs/SUBMISSION.md). Optional: remove GOOGLE_CLIENT_ID/SECRET from the graded Vercel project; send a fresh live test roster to check the spam fixes; re-record the voiceover in your own voice (rubric).
 - **Two copies:** graded `glowleaf-creator-outreach` (sandbox, open, schema public) and live `glowleaf-outreach-live` (Gmail, no login, schema live). LIVE_TICK_SECRET is in `.env.local`.
 - **Deploy facts:** Vercel team `vishu-mesa`, project `glowleaf-creator-outreach`. The local `.env.local` (gitignored) holds TICK_SECRET for evals. Deployment protection covers per-deployment URLs; the production alias is public.
 - **Sample data:** `POST /api/admin/seed` (Bearer TICK_SECRET) loads the SAMPLE creator bank (24 fictional creators, @example.com) and 3 campaigns into an empty database (`lib/services/seed.ts`).
