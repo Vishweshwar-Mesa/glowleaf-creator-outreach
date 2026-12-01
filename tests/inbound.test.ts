@@ -52,6 +52,6 @@ import { isReservedAddress } from "@/lib/email/outbox";
 describe("live mode safety", () => {
   it("reserved test domains are never sent to the provider", () => {
     for (const a of ["x@example.com", "m@mail.example.org", "a@b.test", "a@b.invalid"]) expect(isReservedAddress(a), a).toBe(true);
-    for (const a of ["creator@gmail.com", "x@examples.com", "m@glowleaf.in"]) expect(isReservedAddress(a), a).toBe(false);
+    for (const a of ["creator@brand-studio.in", "x@examples.com", "m@glowleaf.in"]) expect(isReservedAddress(a), a).toBe(false);
   });
 });
