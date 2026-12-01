@@ -1,6 +1,5 @@
 import { connection } from "next/server";
 import { z } from "zod";
-import { sessionEmail } from "@/lib/auth/session";
 import { decryptSecret } from "@/lib/auth/crypto";
 import { getConfig } from "@/lib/config";
 import { now as clockNow } from "@/lib/clock";
@@ -11,16 +10,14 @@ import { handle, json } from "@/lib/http";
 import { disconnect, getConnection } from "@/lib/services/gmail-connection";
 
 /** Settings → Connections: what this copy is wired to (never returns tokens). */
-export const GET = handle(async (req: Request) => {
+export const GET = handle(async () => {
   await connection();
   const cfg = getConfig();
   const c = await getConnection(getStore());
   return json({
     email_mode: cfg.EMAIL_MODE,
     email_provider: cfg.EMAIL_PROVIDER,
-    require_login: cfg.REQUIRE_LOGIN,
     google_configured: !!(cfg.GOOGLE_CLIENT_ID && cfg.GOOGLE_CLIENT_SECRET && cfg.AUTH_SECRET),
-    signed_in: await sessionEmail(req),
     gmail: c ? { connected: true, email: c.email, name: c.name, connected_at: c.connected_at, scopes: c.scopes, last_error: c.last_error, last_polled_at: c.last_polled_at } : { connected: false },
   });
 });
@@ -29,8 +26,6 @@ const Body = z.object({ action: z.enum(["disconnect", "test"]) });
 
 export const POST = handle(async (req: Request) => {
   const cfg = getConfig();
-  const who = await sessionEmail(req);
-  if (cfg.REQUIRE_LOGIN && !who) return json({ error: "sign in required" }, 401);
   const parsed = Body.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) return json({ error: 'action must be "disconnect" or "test"' }, 400);
   const store = getStore();

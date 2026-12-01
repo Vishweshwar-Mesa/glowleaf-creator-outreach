@@ -16,12 +16,10 @@ const schema = z.object({
   EMAIL_PROVIDER: z.preprocess((v) => (v ? v : "resend"), z.enum(["resend", "gmail"])),
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
-  /** Signs sessions and encrypts the stored Gmail refresh token. Long random string. */
+  /** Encrypts the stored Gmail refresh token. Long random string. */
   AUTH_SECRET: z.string().optional(),
-  /** Comma-separated emails allowed to sign in (live copy). */
+  /** Comma-separated Google accounts that may be connected as the sending Gmail (no login: this only guards the connection). */
   ALLOWED_EMAILS: z.string().optional(),
-  /** "true" on the live copy: every page and API needs a signed-in manager. The graded copy stays open. */
-  REQUIRE_LOGIN: z.preprocess((v) => v === "true" || v === true, z.boolean()),
   SUPABASE_URL: z.string().optional(),
   /** Postgres schema for this copy's tables ("public" for the graded copy, "live" for the live copy). */
   SUPABASE_SCHEMA: z.preprocess((v) => (v ? v : "public"), z.string().regex(/^[a-z_]+$/)),

@@ -37,4 +37,4 @@ Reminder 40 min after the invite, NO_RESPONSE at 80 min, hard stop and summary a
 `GET/POST /api/campaigns`, `GET /api/campaigns/{id}`, `GET/POST /api/creators`, `POST /api/creators/import`, `GET /api/invitations/{id}`, `POST /api/corrections` (`{invite_id, correct_status}`), `GET /api/overview`, `GET /api/cost`, `POST /api/inbound` (Resend webhook, signed). Secured with `TICK_SECRET`: `POST /api/tick`, `POST /api/admin/seed`, `POST /api/evals/review`.
 
 ## 6. Live copy only
-`GET /api/auth/google/start` → Google sign-in; `GET /api/auth/google/callback`; `GET /api/auth/logout`; `GET /api/connections` (mode, provider, Gmail connection status; never tokens); `POST /api/connections {"action":"test"|"disconnect"}`. With `REQUIRE_LOGIN=true` every other page and API needs the signed-in manager (401 otherwise).
+`GET /api/auth/google/start` → Google's permission screen to connect the sending Gmail (not a login); `GET /api/auth/google/callback`; `GET /api/connections` (mode, provider, Gmail connection status; never tokens); `POST /api/connections {"action":"test"|"disconnect"}`. No endpoint needs a login.

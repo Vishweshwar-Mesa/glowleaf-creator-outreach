@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { decryptSecret, encryptSecret, signSession, verifySession } from "@/lib/auth/crypto";
+import { decryptSecret, encryptSecret } from "@/lib/auth/crypto";
 import { buildRaw, OUTBOUND_HEADER } from "@/lib/google/gmail";
 import { precheck } from "@/lib/labeler/precheck";
 import { handleInbound } from "@/lib/services/inbound";
@@ -9,15 +9,7 @@ import { freshUpload } from "./helpers";
 
 const SECRET = "test-secret-that-is-long-enough-123456";
 
-describe("sessions and secrets", () => {
-  it("a signed session verifies; tampered or expired ones don't", async () => {
-    const t = await signSession("Manager@Example.com", SECRET);
-    expect(await verifySession(t, SECRET)).toBe("manager@example.com");
-    expect(await verifySession(t.replace(/.$/, (c) => (c === "A" ? "B" : "A")), SECRET)).toBeNull();
-    expect(await verifySession(t, "another-secret")).toBeNull();
-    expect(await verifySession(t, SECRET, Date.now() + 8 * 86400000)).toBeNull();
-    expect(await verifySession(undefined, SECRET)).toBeNull();
-  });
+describe("secrets at rest", () => {
   it("the Gmail refresh token is stored encrypted", async () => {
     const box = await encryptSecret("1//refresh-token", SECRET);
     expect(box).not.toContain("refresh");

@@ -1,7 +1,5 @@
 /**
- * Web Crypto only (works in the proxy and in route handlers).
- * - Sessions: "email|expiry" signed with HMAC-SHA256 (AUTH_SECRET).
- * - Secrets at rest (the Gmail refresh token): AES-256-GCM with a key derived from AUTH_SECRET.
+ * Web Crypto. The Gmail refresh token is stored with AES-256-GCM, key derived from AUTH_SECRET.
  */
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -17,36 +15,9 @@ const fromB64url = (s: string) => {
   return Uint8Array.from(bin, (c) => c.charCodeAt(0));
 };
 
-async function hmacKey(secret: string) {
-  return crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
-}
 async function aesKey(secret: string) {
   const raw = await crypto.subtle.digest("SHA-256", enc.encode("glowleaf-aes:" + secret));
   return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
-}
-
-export const SESSION_COOKIE = "glowleaf_session";
-export const SESSION_DAYS = 7;
-
-export async function signSession(email: string, secret: string, now = Date.now()): Promise<string> {
-  const payload = b64url(enc.encode(JSON.stringify({ e: email.toLowerCase(), x: now + SESSION_DAYS * 86400000 })));
-  const sig = b64url(await crypto.subtle.sign("HMAC", await hmacKey(secret), enc.encode(payload)));
-  return `${payload}.${sig}`;
-}
-
-/** The signed-in email, or null if the cookie is missing, tampered with or expired. */
-export async function verifySession(token: string | undefined, secret: string | undefined, now = Date.now()): Promise<string | null> {
-  if (!token || !secret) return null;
-  const [payload, sig] = token.split(".");
-  if (!payload || !sig) return null;
-  try {
-    const ok = await crypto.subtle.verify("HMAC", await hmacKey(secret), fromB64url(sig), enc.encode(payload));
-    if (!ok) return null;
-    const { e, x } = JSON.parse(dec.decode(fromB64url(payload)));
-    return typeof e === "string" && typeof x === "number" && x > now ? e : null;
-  } catch {
-    return null;
-  }
 }
 
 export async function encryptSecret(plain: string, secret: string): Promise<string> {

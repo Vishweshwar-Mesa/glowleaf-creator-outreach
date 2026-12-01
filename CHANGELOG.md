@@ -2,6 +2,11 @@
 
 All changes, newest first. Each entry: **what** changed, **why**, **how**.
 
+## 2026-12-02 — No sign-in: Google OAuth only connects the sending Gmail
+- **What:** removed the login gate (`proxy.ts`), the `/login` page, the session cookie and logout; the OAuth callback now only stores the Gmail connection and returns to Settings (with clear errors there). Only the `ALLOWED_EMAILS` account can be connected. Settings → Connect Gmail / Reconnect / Send me a test email / Disconnect.
+- **Why:** the owner: "the OAuth is not for sign-in, it is just for sending emails", and both copies should open without a login.
+- **How:** `app/api/auth/google/*`, `app/api/connections`, `app/settings`, `lib/auth/*`, `lib/config.ts`; ADR 0014 and G-m amended (trade-off: the live link is viewable by anyone who has it). 142 tests.
+
 ## 2026-12-02 — Live copy: Google sign-in, Gmail send/receive, login gate
 - **What:** Google OAuth (code flow, no SDK) with gmail.send + gmail.readonly; encrypted refresh token; 7-day signed session; allow-list; `proxy.ts` login gate when `REQUIRE_LOGIN=true`; outbox sends through Gmail (threaded, marked `X-Glowleaf-Outbound`); the minute tick reads new inbox replies and runs them through the normal reply path; "+" test creators match replies from the main address; manager threads ignored; "reply STOP" footer and STOP opt-out; `/login` and `/settings` pages (connection status, test email, reconnect, disconnect); `SUPABASE_SCHEMA` support. Infra: Vercel project `glowleaf-outreach-live` (same repo), schema `live` in the existing Supabase (anon locked out), live env vars set.
 - **Why:** the owner asked to go live with real email from their Mesa Google account while keeping the graded sandbox copy as it is.

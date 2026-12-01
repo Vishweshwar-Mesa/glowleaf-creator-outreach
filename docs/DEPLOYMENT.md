@@ -46,7 +46,7 @@ The Vercel Hobby plan only allows daily cron, so pick one:
 5. Test: upload a roster whose creator email is your own test inbox, reply "yes" from it, and watch the invitation turn CONFIRMED. `@example.com` rows are stored but never sent.
 
 ## 8. The live copy (Gmail via Google OAuth, ADR 0014)
-- Vercel project **glowleaf-outreach-live**, same GitHub repo. Env (Production): `EMAIL_MODE=live`, `EMAIL_PROVIDER=gmail`, `REQUIRE_LOGIN=true`, `ALLOWED_EMAILS=<manager's Google email>`, `AUTH_SECRET`, `TICK_SECRET`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_SCHEMA=live`, and `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`. Optional: `GEMINI_API_KEY`.
+- Vercel project **glowleaf-outreach-live**, same GitHub repo. Env (Production): `EMAIL_MODE=live`, `EMAIL_PROVIDER=gmail`, `ALLOWED_EMAILS=<manager's Google email>` (the only account that can be connected), `AUTH_SECRET`, `TICK_SECRET`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_SCHEMA=live`, and `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`. Optional: `GEMINI_API_KEY`.
 - Database: schema `live` in the same Supabase project (migrations 0001-0003 applied with `search_path=live`; exposed via `pgrst.db_schemas`; grants to `service_role` only).
 - Cron: a second pg_cron job `glowleaf-live-tick` calls `https://<live>/api/tick` every minute with the live TICK_SECRET; it also reads new Gmail replies.
 
@@ -56,4 +56,4 @@ The Vercel Hobby plan only allows daily cron, so pick one:
 3. **OAuth consent screen** (Google Auth Platform → Branding/Audience): app name "Glowleaf Creator Outreach", support email = yours. **Audience: Internal** if offered (Mesa Workspace; no 7-day expiry, no verification); otherwise External + add yourself under Test users.
 4. **Data access → Add scopes:** `.../auth/gmail.send`, `.../auth/gmail.readonly`, plus openid/email/profile.
 5. **Clients → Create client → Web application.** Authorised redirect URI: `https://<live domain>/api/auth/google/callback`.
-6. Copy the Client ID and Client secret into the live project's env (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`), redeploy, open the live URL → Sign in with Google → Settings → Send me a test email.
+6. Copy the Client ID and Client secret into the live project's env (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`), redeploy, open the live URL → Settings → Connect Gmail → Send me a test email. (`REQUIRE_LOGIN` is no longer read; it can be deleted.)

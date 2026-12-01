@@ -3,7 +3,7 @@ import { authUrl } from "@/lib/google/oauth";
 import { redirectUri } from "@/lib/auth/session";
 import { json } from "@/lib/http";
 
-/** Step 1 of Google sign-in: a one-time state in a short-lived cookie, then off to Google's consent screen. */
+/** Connect Gmail, step 1: a one-time state in a short-lived cookie, then Google's consent screen. (Not a login.) */
 export function GET(req: Request) {
   const cfg = getConfig();
   if (!cfg.GOOGLE_CLIENT_ID || !cfg.GOOGLE_CLIENT_SECRET || !cfg.AUTH_SECRET) return json({ error: "Google sign-in is not configured on this deployment." }, 503);

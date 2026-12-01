@@ -1,7 +1,7 @@
 "use client";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { CheckCircle2, LogOut, Mail, PlugZap, Send, ShieldCheck, Unplug } from "lucide-react";
+import { CheckCircle2, Mail, PlugZap, Send, ShieldCheck, Unplug } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { usePoll } from "@/components/use-poll";
@@ -9,11 +9,17 @@ import { usePoll } from "@/components/use-poll";
 interface Conn {
   email_mode: "sandbox" | "live";
   email_provider: "resend" | "gmail";
-  require_login: boolean;
   google_configured: boolean;
-  signed_in: string | null;
   gmail: { connected: boolean; email?: string; name?: string | null; connected_at?: string; scopes?: string[]; last_error?: string | null; last_polled_at?: string | null };
 }
+
+const CONNECT_ERRORS: Record<string, string> = {
+  not_allowed: "That Google account is not the one allowed to send for Glowleaf. Connect the brand manager's account.",
+  state_mismatch: "The connection took too long or was started in another tab. Please try again.",
+  not_configured: "Google OAuth is not configured on this copy.",
+  no_refresh_token: "Google did not grant offline access. Connect again and allow all permissions.",
+  access_denied: "You cancelled on Google's screen.",
+};
 
 const fmt = (iso?: string | null) => (iso ? new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "–");
 
@@ -46,24 +52,22 @@ function SettingsInner() {
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="font-display text-3xl font-semibold sm:text-4xl">Settings</h1>
-        <p className="text-sm text-muted-foreground">How this copy of the app sends email and who can use it.</p>
+        <p className="text-sm text-muted-foreground">How this copy of the app sends email.</p>
       </div>
       {p.get("missing") && <p role="alert" className="text-sm">Some permissions were not granted ({p.get("missing")}). Connect again and tick every box on Google&apos;s screen.</p>}
+      {p.get("error") && <p role="alert" className="text-sm" style={{ color: "var(--status-critical)" }}>{CONNECT_ERRORS[p.get("error")!] ?? `Could not connect Gmail: ${p.get("error")}`}</p>}
+      {p.get("connected") && <p role="status" className="text-sm">Gmail connected.</p>}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><ShieldCheck className="size-4 text-leaf" aria-hidden /> This workspace</CardTitle>
-            <CardDescription>{live ? "Live: real creators and real email." : "Sandbox: emails are stored and shown, never sent. Used for grading, demos and tests."}</CardDescription>
+            <CardDescription>{live ? "Live: real creators and real email." : "Sandbox: emails are stored and shown, never sent. Used for grading, demos and tests."} No login on either copy.</CardDescription>
           </CardHeader>
           <CardContent>
             <Row k="Email mode" v={data ? (live ? "Live" : "Sandbox") : "…"} />
             <Row k="Sends through" v={data ? (data.email_provider === "gmail" ? "Your Gmail (Google OAuth)" : "Resend") : "…"} />
-            <Row k="Login required" v={data ? (data.require_login ? "Yes, allow-listed Google accounts only" : "No (open for grading)") : "…"} />
-            <Row k="Signed in as" v={data?.signed_in ?? "–"} />
-            {data?.signed_in && (
-              <a href="/api/auth/logout" className="mt-3 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><LogOut className="size-3.5" aria-hidden /> Sign out</a>
-            )}
+
           </CardContent>
         </Card>
 

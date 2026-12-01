@@ -4,9 +4,9 @@
 
 ## Session handoff
 - **Current state:** see the latest entry in `CHANGELOG.md`; this block is updated in the same commit.
-- **Last change:** live copy with Google sign-in + Gmail send/receive (ADR 0014). Graded copy unchanged (sandbox, open). (2026-12-02)
-- **Next step (owner):** create the Google OAuth client (docs/DEPLOYMENT.md §8) and paste GOOGLE_CLIENT_ID/SECRET into the live project; then sign in, send a test email, run a + -address test campaign. Demo video work is paused (voice clips and rosters in the session scratchpad).
-- **Two copies:** graded `glowleaf-creator-outreach` (sandbox, open, schema public) and live `glowleaf-outreach-live` (Gmail, login, schema live). LIVE_TICK_SECRET is in `.env.local`.
+- **Last change:** no sign-in anywhere; Google OAuth only connects the sending Gmail on the live copy (Settings → Connect Gmail). (2026-12-02)
+- **Next step (owner):** remove GOOGLE_CLIENT_ID/SECRET from the graded project (added there by mistake); on the live copy open Settings → Connect Gmail → Send me a test email; then a + -address test campaign. Demo video paused.
+- **Two copies:** graded `glowleaf-creator-outreach` (sandbox, open, schema public) and live `glowleaf-outreach-live` (Gmail, no login, schema live). LIVE_TICK_SECRET is in `.env.local`.
 - **Deploy facts:** Vercel team `vishu-mesa`, project `glowleaf-creator-outreach`. The local `.env.local` (gitignored) holds TICK_SECRET for evals. Deployment protection covers per-deployment URLs; the production alias is public.
 - **Sample data:** `POST /api/admin/seed` (Bearer TICK_SECRET) loads the SAMPLE creator bank (24 fictional creators, @example.com) and 3 campaigns into an empty database (`lib/services/seed.ts`).
 - **How to run (local, no keys needed):**

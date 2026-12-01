@@ -55,11 +55,11 @@ Statuses: **Invited**, **Negotiating** (counter, proposal or clarification out),
 - **Spend:** AI spend today and over the last 30 days (trend lines), calls, tokens, the burn meter (alert at ₹1,000 a day, AI stops at ₹10,000 a day), daily spend and the recent calls.
 
 ## Settings (`/settings`)
-- **This workspace:** sandbox or live, which email service, whether login is required, who is signed in, **Sign out**.
-- **Gmail connection** (live copy): who it's connected as, when, the last inbox check, the permissions. **Send me a test email** sends a real email to that inbox. **Reconnect** re-runs Google sign-in (needed every 7 days for a Testing-mode Google app). **Disconnect** revokes the app's access.
+- **This workspace:** sandbox or live, and which email service.
+- **Gmail connection** (live copy): who it's connected as, when, the last inbox check, the permissions. **Send me a test email** sends a real email to that inbox. **Reconnect** re-runs Google's permission screen (needed every 7 days for a Testing-mode Google app). **Disconnect** revokes the app's access.
 
-## Live copy and sign-in
-The live copy needs **Sign in with Google** with the brand manager's allow-listed account. That one sign-in also lets the app send invitations from that Gmail and read creators' replies every minute (read-only; nothing in the mailbox is changed). Creator emails end with "reply STOP" to opt out.
+## Live copy
+No login. On **Settings → Connect Gmail**, the brand manager allows the app to send invitations from their Gmail and read creators' replies every minute (read-only; nothing in the mailbox is changed). Only the allowed Google account can be connected. Creator emails end with "reply STOP" to opt out.
 
 ## Sample data
 Rows marked **SAMPLE** were seeded to show the product working. On Cost & quality, earlier days include sample AI-call history so the trends have a shape; today's spend, the alert and the kill switch only ever count real calls. Sample creators are fictional with `@example.com` addresses, which are never emailed, even in live mode. Real creators you add or import are never marked.
