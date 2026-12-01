@@ -2,8 +2,17 @@
 
 Upload a creator roster (xlsx or JSON). Every creator gets an invitation email, replies are handled automatically within the approved fees, and each invitation ends in exactly one status: **CONFIRMED, DECLINED, NO_RESPONSE or ESCALATED**. The manager gets one "Creator outreach summary" within 2 hours.
 
-- Gemini Flash (direct key, or via OpenRouter: 3.8 Flash → 3.6 Flash) only **labels** replies; a deterministic rules engine decides every action (see `docs/decisions/0001`).
-- Next.js 16 on Vercel · Supabase Postgres · Resend · zod · Vitest · GitHub Actions.
+- Gemini 3.8 → 3.6 Flash (Vercel AI Gateway, direct key or OpenRouter; offline rules if none answers) only **labels** replies; a deterministic rules engine decides every action (`docs/decisions/0001`).
+- Multiple campaigns, a creator bank, an overview dashboard, a negotiation pipeline per campaign, and a feedback loop from manager corrections.
+- Next.js 16 on Vercel · Supabase Postgres · Gmail via Google OAuth (live) or Resend · zod · GSAP · Vitest · GitHub Actions.
+
+## Two links, one codebase
+| | Link | Email | Data |
+|---|---|---|---|
+| **Graded** (submit this) | https://glowleaf-creator-outreach-ten.vercel.app | Sandbox: stored and shown, never sent | Sample data (badged SAMPLE) and test runs |
+| **Live** | https://glowleaf-outreach-live.vercel.app | Real: sent from the manager's Gmail (Google OAuth), replies read every minute | Real campaigns only |
+
+Neither needs a login. Same GitHub commit on both (`/api/status` → `commit`).
 
 **How to use it:** [docs/USER_GUIDE.md](docs/USER_GUIDE.md) (also at `/guide`). **API:** [docs/API.md](docs/API.md). **Testing:** [docs/TESTING.md](docs/TESTING.md). **Submission:** [docs/SUBMISSION.md](docs/SUBMISSION.md).
 
@@ -23,10 +32,15 @@ Names match case-insensitively and extra columns are ignored. JSON uses `{ "Crea
 ## API (no login; `/api/tick` needs `Authorization: Bearer $TICK_SECRET`)
 | Method | Path | Purpose |
 |---|---|---|
-| POST | `/api/upload` | multipart `file` (xlsx/json) or a JSON body. Optional `Idempotency-Key` header |
+| POST | `/api/upload` | multipart file in any field (xlsx/json) or a JSON body. Optional `Idempotency-Key` header |
 | GET | `/api/status` | invitations, statuses, counts, today's usage, flags |
 | GET | `/api/outbox` | stored emails (`?invite_id=INV-001`, `?to=`) |
 | POST | `/api/replies` | `{ invite_id?, subject?, from?, body, message_id? }` |
+| GET | `/api/summary` | the manager's lines `INV-001 \| CONFIRMED \| 12000` (`?upload_id=`, `&format=text`) |
 | POST | `/api/tick` | run timers; sandbox: `{ "advance_minutes": 45 }` |
 
-Docs: `docs/ARCHITECTURE.md`, `docs/GUARDRAILS.md`, `docs/DEPLOYMENT.md`, `docs/RUNBOOK.md`, `docs/COST.md`.
+Full reference: `docs/API.md` (campaigns, creators, overview, cost, Gmail connection).
+
+Docs: `docs/ARCHITECTURE.md`, `docs/GUARDRAILS.md`, `docs/DEPLOYMENT.md`, `docs/RUNBOOK.md`, `docs/COST.md`, `docs/decisions/` (ADRs 0001-0014).
+
+Tests: 145 unit/integration tests and 58 end-to-end evals (`docs/TESTING.md`).

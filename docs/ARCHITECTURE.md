@@ -30,3 +30,9 @@ All measured from the last outbound email to the creator: reminder at `REMINDER_
 - `creators` (bank, unique email) and `campaigns` (unique name); `invitations.campaign_id` + `creator_ref` link one creator to one campaign.
 - Both entry points (Excel upload, "New campaign" from the bank) go through `processUpload`, so every guardrail applies the same way.
 - Read models: `campaignSummaries` / `campaignDetail` (`lib/services/campaigns.ts`), `creatorBank` (`lib/services/creators.ts`), `overview` (`lib/services/overview.ts`, one poll for the Overview page).
+
+## Live copy and Gmail (2026-12-02, ADR 0014)
+- Same code deployed twice: graded (`EMAIL_MODE=sandbox`, schema `public`) and live (`EMAIL_MODE=live`, `EMAIL_PROVIDER=gmail`, schema `live`). No login on either.
+- Google OAuth (code flow) connects the manager's Gmail once (Settings); the refresh token is encrypted in `settings`. `lib/google/oauth.ts`, `lib/google/gmail.ts`, `lib/services/gmail-connection.ts`.
+- Sending: the outbox's `gmailSender` (one thread per invitation, linked to the creator's latest reply). Receiving: `/api/tick` (pg_cron, every minute) → `pollGmail` → `handleInbound` → the normal reply path.
+- Summary: graded = the brief's lines; live = the same lines + per-invitation details (`lib/services/summary-report.ts`).
