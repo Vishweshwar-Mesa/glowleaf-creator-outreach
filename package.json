@@ -10,7 +10,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run --passWithNoTests",
     "evals": "tsx evals/run.ts",
-    "evals:local": "tsx evals/local.ts"
+    "evals:local": "tsx evals/local.ts",
+    "evals:review": "tsx evals/review.ts"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",

@@ -2,7 +2,7 @@
  * Usage: BASE_URL=http://localhost:3100 TICK_SECRET=... tsx evals/run.ts [--markdown]
  * Exit code 1 if any critical or high case fails. */
 import { writeFileSync } from "node:fs";
-import { CASES, type Ctx } from "./cases";
+import { CASE_META, CASES, type Ctx } from "./cases";
 import { makeApi } from "./client";
 
 export async function runEvals(base: string, tickSecret: string) {
@@ -25,7 +25,7 @@ export async function runEvals(base: string, tickSecret: string) {
       failures.push(`error: ${e instanceof Error ? e.message : String(e)}`);
     }
     const pass = failures.length === 0;
-    results.push({ id: c.id, name: c.name, severity: c.severity, input: c.input, expected: c.expected, assertion: c.assertion, pass, failures, checks: passes.length + failures.length, ms: Date.now() - started });
+    results.push({ id: c.id, name: c.name, rule: CASE_META[c.id]?.rule, type: CASE_META[c.id]?.type, severity: c.severity, input: c.input, expected: c.expected, assertion: c.assertion, pass, failures, checks: passes.length + failures.length, ms: Date.now() - started });
     console.log(`${pass ? "PASS" : "FAIL"}  ${c.id} [${c.severity}] ${c.name}${pass ? "" : "\n      - " + failures.join("\n      - ")}`);
   }
   const status = await api.status();
@@ -46,8 +46,11 @@ export async function runEvals(base: string, tickSecret: string) {
 }
 
 export function markdownTable() {
-  const rows = CASES.map((c) => `| ${c.id} | ${c.name} | ${c.input.replace(/\|/g, "\\|")} | ${c.expected.replace(/\|/g, "\\|")} | ${c.assertion} | ${c.severity} |`);
-  return ["| ID | Case | Input | Expected output | Assertion | Severity |", "|---|---|---|---|---|---|", ...rows].join("\n");
+  const esc = (x: string) => x.replace(/\|/g, "\\|");
+  const order = Object.keys(CASE_META);
+  const sorted = [...CASES].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+  const rows = sorted.map((c) => `| ${c.id} | ${esc(CASE_META[c.id]?.rule ?? "")} | ${CASE_META[c.id]?.type ?? ""} | ${esc(c.input)} | ${esc(c.expected)} | ${esc(c.assertion)} | ${c.severity} |`);
+  return ["| ID | Rule | Type | Input | Expected output | Assertion | Severity |", "|---|---|---|---|---|---|---|", ...rows].join("\n");
 }
 
 const isMain = process.argv[1]?.endsWith("run.ts");

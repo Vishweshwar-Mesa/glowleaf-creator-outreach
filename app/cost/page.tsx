@@ -36,8 +36,53 @@ function Tile({ label, value, sub, children }: { label: string; value: string; s
   );
 }
 
+interface Feedback {
+  corrections_30d: number;
+  examples_stored: number;
+  replies_with_examples_today: number;
+  fallback_labels_today: number;
+  correction_rate: number;
+  halt_above: number;
+}
+
+/** Mihir's six-step loop, one number per step, so a failing loop can be debugged in order. */
+function FeedbackLoop({ f }: { f: Feedback | undefined }) {
+  const steps = [
+    { k: "Act", v: "Decision + email", d: "Rules engine acts on each reply" },
+    { k: "Signal", v: String(f?.corrections_30d ?? 0), d: "Manager corrections, last 30 days" },
+    { k: "Capture + Store", v: String(f?.examples_stored ?? 0), d: "Corrected replies kept with the right intent" },
+    { k: "Retrieve", v: "Keyword", d: "Top 3 most similar corrected replies" },
+    { k: "Apply", v: String(f?.replies_with_examples_today ?? 0), d: "Replies labelled with examples today" },
+  ];
+  const rate = f?.correction_rate ?? 0;
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Feedback loop</CardTitle>
+        <CardDescription>
+          When the manager corrects a decision, that reply becomes an example for the labeler (never with fees). Correction rate{" "}
+          <span className="font-mono">{(rate * 100).toFixed(0)}%</span>; automation halts above {((f?.halt_above ?? 0.2) * 100).toFixed(0)}%. Offline labels today:{" "}
+          <span className="font-mono">{f?.fallback_labels_today ?? 0}</span>.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <ol className="grid gap-3 sm:grid-cols-5">
+          {steps.map((s, i) => (
+            <li key={s.k} className="rounded-xl border border-border bg-background/60 p-3">
+              <div className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">{i + 1}. {s.k}</div>
+              <div className="mt-1 font-display text-xl font-semibold">{s.v}</div>
+              <div className="text-xs text-muted-foreground">{s.d}</div>
+            </li>
+          ))}
+        </ol>
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function CostPage() {
   const { data, error } = usePoll<Cost>("/api/cost", 15000);
+  const { data: status } = usePoll<{ feedback: Feedback }>("/api/status", 15000);
   const days = data?.days ?? [];
   const cumulative = days.map((d, i) => ({ label: short(d.date), value: days.slice(0, i + 1).reduce((a, x) => a + x.spend_inr, 0) }));
   const daily = days.map((d) => ({ label: short(d.date), value: d.spend_inr }));
@@ -46,13 +91,14 @@ export default function CostPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="font-display text-3xl font-semibold">AI cost</h1>
+        <h1 className="font-display text-3xl font-semibold">AI cost and quality</h1>
         <p className="text-sm text-muted-foreground">
           Every Gemini call is logged with model, tokens and cost. Days run on IST.{" "}
           {data && <>Model <span className="font-mono">{data.model}</span>; active labeler <span className="font-mono">{data.labeler}</span>.</>}
         </p>
       </div>
       {error && <p className="text-sm" role="alert">{error}</p>}
+      <FeedbackLoop f={status?.feedback} />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Tile label="Spend today" value={inr(data?.spend_today_inr ?? 0, 2)} sub={`alert at ${inr(data?.alert_inr ?? 1000)}`}>

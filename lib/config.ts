@@ -8,6 +8,10 @@ const schema = z.object({
   OPENROUTER_API_KEY: z.string().optional(),
   RESEND_API_KEY: z.string().optional(),
   RESEND_FROM: z.string().optional(),
+  /** Where creators' replies go (an address on the Resend receiving domain); defaults to RESEND_FROM. */
+  RESEND_REPLY_TO: z.string().optional(),
+  /** Signing secret of the Resend "email.received" webhook pointing at /api/inbound. */
+  RESEND_WEBHOOK_SECRET: z.string().optional(),
   SUPABASE_URL: z.string().optional(),
   SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),
   TICK_SECRET: z.string().optional(),

@@ -37,3 +37,10 @@ The Vercel Hobby plan only allows daily cron, so pick one:
 
 ## 6. Release check
 `git rev-parse HEAD` must equal `git rev-parse origin/main`, and `/api/status` → `commit` must equal it as well.
+
+## 7. Real email (live mode, ADR 0011)
+1. Resend → Domains: add your domain, add the DNS records it shows, wait for "Verified" (sending).
+2. Resend → Receiving: enable receiving for the domain (MX record) or use the receiving address Resend gives you.
+3. Resend → Webhooks: add `https://glowleaf-creator-outreach-ten.vercel.app/api/inbound`, event `email.received`; copy its signing secret.
+4. Vercel env (Production): `RESEND_FROM="Glowleaf <outreach@your-domain>"`, `RESEND_REPLY_TO=replies@<receiving domain>`, `RESEND_WEBHOOK_SECRET=<signing secret>`, then `EMAIL_MODE=live`, redeploy.
+5. Test: upload a roster whose creator email is your own test inbox, reply "yes" from it, and watch the invitation turn CONFIRMED. `@example.com` rows are stored but never sent.

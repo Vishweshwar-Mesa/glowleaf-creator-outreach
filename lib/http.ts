@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { StorageNotConfiguredError } from "@/lib/store";
 
 export const json = (data: unknown, status = 200) =>
@@ -14,4 +15,12 @@ export function handle<A extends unknown[]>(fn: (...args: A) => Promise<Response
       return json({ error: e instanceof Error ? e.message : "internal error" }, 500);
     }
   };
+}
+
+/** Bearer or x-tick-secret header equals the secret (constant-time). */
+export function secretOk(req: Request, secret: string) {
+  const got = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "") || req.headers.get("x-tick-secret") || "";
+  const a = Buffer.from(got);
+  const b = Buffer.from(secret);
+  return a.length === b.length && timingSafeEqual(a, b);
 }

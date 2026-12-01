@@ -5,19 +5,23 @@ import type { Store } from "@/lib/store/types";
 import { FINAL_STATUSES, isFinal } from "@/lib/types";
 import { correctionRate } from "./corrections";
 import { costSnapshot } from "./cost";
+import { correctionExamples } from "./feedback";
 
 export async function buildStatus(store: Store) {
   const cfg = getConfig();
   const now = await clockNow(store);
   const today = dayStartIso(now);
-  const [uploads, invitations, emailsToday, cost, halted, corr] = await Promise.all([
+  const [uploads, invitations, emailsToday, cost, halted, corr, examples, events] = await Promise.all([
     store.listUploads(),
     store.listInvitations(),
     store.countEmailsSince(today),
     costSnapshot(store, now),
     store.getSetting("automation_halted"),
     correctionRate(store, now),
+    correctionExamples(store),
+    store.listEvents(),
   ]);
+  const todayEvents = events.filter((e) => e.created_at >= today);
   const counts = Object.fromEntries([...FINAL_STATUSES, "OPEN"].map((s) => [s, 0])) as Record<string, number>;
   for (const i of invitations) counts[isFinal(i.status) ? i.status : "OPEN"]++;
   return {
@@ -32,6 +36,15 @@ export async function buildStatus(store: Store) {
     timers_min: { reminder: cfg.REMINDER_AFTER_MIN, no_response: cfg.NO_RESPONSE_AFTER_MIN, hard_stop: cfg.HARD_STOP_MIN },
     halted,
     corrections: corr,
+    // Feedback loop, one number per step (Signal → Capture/Store → Retrieve/Apply), plus labeler health.
+    feedback: {
+      corrections_30d: corr.corrections,
+      examples_stored: examples.length,
+      replies_with_examples_today: todayEvents.filter((e) => e.type === "feedback_applied").length,
+      fallback_labels_today: todayEvents.filter((e) => e.type === "labeler_fallback").length,
+      correction_rate: corr.rate,
+      halt_above: LIMITS.CORRECTION_RATE_KILL,
+    },
     today: {
       invitations: invitations.filter((i) => i.created_at >= today).length,
       invitations_warn_above: LIMITS.WARN_INVITATIONS_PER_DAY,
@@ -75,6 +88,8 @@ function keyDiagnostics(cfg: ReturnType<typeof getConfig>) {
     gemini: check(cfg.GEMINI_API_KEY, "AIza"),
     resend: check(cfg.RESEND_API_KEY, "re_"),
     resend_from: { set: !!cfg.RESEND_FROM },
+    resend_reply_to: { set: !!cfg.RESEND_REPLY_TO },
+    resend_webhook_secret: { set: !!cfg.RESEND_WEBHOOK_SECRET },
     supabase: { set: !!cfg.SUPABASE_URL && !!cfg.SUPABASE_SERVICE_ROLE_KEY },
     tick_secret: { set: !!cfg.TICK_SECRET },
   };

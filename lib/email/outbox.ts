@@ -37,6 +37,8 @@ export function assertFeeCap(body: string, maxFee: number) {
 }
 
 type Sender = (e: Email) => Promise<string>; // returns provider id
+export const isReservedAddress = (addr: string) => /@(?:[^@]*\.)?example\.(?:com|org|net)$|\.(?:test|invalid|example)$/i.test(addr.trim());
+
 let senderOverride: Sender | undefined;
 /** Tests only. */
 export const setSender = (s: Sender | undefined) => (senderOverride = s);
@@ -45,7 +47,7 @@ async function resendSender(e: Email): Promise<string> {
   const cfg = getConfig();
   if (!cfg.RESEND_API_KEY || !cfg.RESEND_FROM) throw new Error("RESEND_API_KEY / RESEND_FROM not set");
   const { data, error } = await new Resend(cfg.RESEND_API_KEY.trim()).emails.send(
-    { from: cfg.RESEND_FROM, to: e.to, subject: e.subject, text: e.body },
+    { from: cfg.RESEND_FROM, to: e.to, subject: e.subject, text: e.body, ...(cfg.RESEND_REPLY_TO ? { replyTo: cfg.RESEND_REPLY_TO } : {}) },
     { idempotencyKey: e.idempotency_key.slice(0, 256) },
   );
   if (error) throw new Error(`resend: ${error.message}`);
@@ -111,6 +113,10 @@ export async function sendEmail(store: Store, req: OutboundRequest): Promise<Out
   };
   const ins = await store.insertEmail(email);
   if (ins.duplicate) return { ok: true, email: ins.email, duplicate: true };
+
+  // Reserved test domains (RFC 2606: example.com/.org/.net, .test, .invalid) are never handed to the provider,
+  // even in live mode: demo and eval data stay in the app instead of bouncing and hurting the sender's reputation.
+  if (!senderOverride && isReservedAddress(to)) return { ok: true, email, duplicate: false };
 
   if (cfg.EMAIL_MODE === "live" || senderOverride) {
     const send = senderOverride ?? resendSender;

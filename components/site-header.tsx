@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 const NAV = [
   { href: "/", label: "Outreach" },
-  { href: "/cost", label: "Cost" },
+  { href: "/cost", label: "Cost & quality" },
 ];
 
 export function SiteHeader() {

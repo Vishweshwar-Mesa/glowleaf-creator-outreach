@@ -2,6 +2,11 @@
 
 All changes, newest first. Each entry: **what** changed, **why**, **how**.
 
+## 2026-12-02 — Feedback loop, 54 evals + Gemini maker-checker, real email replies
+- **What:** (1) Manager corrections become labelled examples: keyword-retrieved (top 3) and injected into the labeler prompt, or used offline when nearly identical; "Feedback loop" card with one number per step (ADR 0010). (2) Evals 24 → 54: every brief rule covered by the five test types (deep valid / deep invalid / boundary high / boundary low / garbage) plus a soft rubric for email tone (E52); `CASE_META` tags each case; a test enforces coverage. (3) Maker-checker: `npm run evals:review` sends the eval table to `/api/evals/review`, where Gemini (server key) reviews it against the brief and writes `evals/REVIEW.md`. (4) Real email: `/api/inbound` (Resend `email.received`, signed) fetches the body and runs the normal reply path, accepting only the creator's own address; `RESEND_REPLY_TO`; reserved test domains are never sent even in live mode (ADR 0011, G-l).
+- **Why:** open items from the Mesa build-checks audit; the owner chose all four (feedback into the labeler, ~55 evals with a tone check, Gemini as checker, real email).
+- **How:** `lib/labeler/examples.ts`, `lib/services/feedback.ts`, `lib/services/cost.ts`, `lib/review.ts`, `app/api/evals/review`, `evals/review.ts`, `lib/services/inbound.ts`, `app/api/inbound`, `lib/email/outbox.ts`, `app/cost/page.tsx`, `evals/cases.ts`. 122 tests; local evals 54/54. The new eval-case findings needed no code changes.
+
 ## 2026-12-02 — Mesa build checks re-run against the built app
 - **What:** Part A (brief, 9 checks + the Cut, 5 pre-build steps, components map, first prompt, evals gate) rewritten to match the deployed code, and a Part B audit (guardrails, feedback loop, evals, agents, cost, after-launch, delivery) with an open-items list, in `docs/PROJECT_CONTEXT.md`.
 - **Why:** the owner ran the Mesa build-checks skill; the old pack predated the "please confirm" rule, the provider chain with offline fallback and the pg_cron tick, and a map that doesn't match the app loses marks.

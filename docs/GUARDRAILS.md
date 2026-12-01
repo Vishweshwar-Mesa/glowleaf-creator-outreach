@@ -14,6 +14,7 @@ Each guardrail must exist in code **and** have a test or eval. "Verified" is fil
 | G-h | Retry cap 3 with 1s/2s/4s backoff; dead routes cool down; if no model answers, offline labeler fallback (ADR 0009); invalid model output escalates | `lib/retry.ts` | `tests/retry.test.ts` | ✅ 2026-11-29 |
 | G-i | Cost log per AI call; alert at `DAILY_COST_ALERT_INR`, kill at `DAILY_COST_KILL_INR` (stops AI, tells manager) | `lib/services/cost.ts` | `tests/cost.test.ts` | ✅ 2026-11-29 |
 | G-j | Daily email ceiling (Resend 100/day): warn > 20 invitations/day, refuse > 25; outbox hard cap | `lib/services/upload.ts`, `lib/email/outbox.ts` | `tests/outbox.test.ts` | ✅ 2026-11-29 |
+| G-l | Inbound email acts only for the invitation's own creator address; signed webhook; Message-ID dedupe; reserved test domains never sent | `lib/services/inbound.ts`, `app/api/inbound/route.ts`, `lib/email/outbox.ts` | `tests/inbound.test.ts`, eval E50/E54 | ✅ 2026-12-02 |
 | G-k | Correction-rate kill switch: > 20% manager corrections (min 5 decisions) halts automation | `lib/services/corrections.ts` | `tests/corrections.test.ts` | ✅ 2026-11-29 |
 
 ## Audit log
@@ -26,3 +27,4 @@ Each guardrail must exist in code **and** have a test or eval. "Verified" is fil
 - **2026-12-01:** production evals 22/22 on Supabase (commit 0378df8). G-c: DB CHECK constraints confirmed present (`invitations_counter_count_check`, `_clarification_count_check`, `_reminder_count_check`). The Gemini/OpenRouter path is still unverified live (no key set yet).
 - **2026-12-02:** G-a extended to the new `propose` action (`enforceCap` + outbox scan). G-b re-verified for Vercel AI Gateway (`tests/gateway.test.ts`: only the reply text is sent, no fee strings in the request). G-h: one attempt now tries every configured route in order (Gateway → Gemini → OpenRouter); retries 1s/2s/4s only on transient failures; 120 s overall deadline → escalate.
 - **2026-12-02:** G-h amended (ADR 0009): no reachable model → offline heuristic label (`heuristic:fallback`), not a blanket escalation; permanent route failures cool down 15 min, 429s for their retry-after. Invalid model output, the cost kill switch and the correction-rate halt still escalate (tests in `tests/openrouter.test.ts`).
+- **2026-12-02:** G-b re-verified with feedback examples in the prompt (`tests/feedback.test.ts`: no fee strings). New G-l for real email replies (ADR 0011). Evals expanded to 54 cases across five test types per rule (all pass locally).

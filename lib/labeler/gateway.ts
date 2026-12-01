@@ -1,6 +1,7 @@
 import { getVercelOidcToken } from "@vercel/oidc";
 import { PermanentError } from "@/lib/retry";
 import { callChat, type ChatRaw, type FetchFn } from "./openai-compat";
+import type { Example } from "./examples";
 
 /** Gemini via Vercel AI Gateway: same models as the direct route, served through Vercel's capacity. */
 export const GATEWAY_MODELS = ["google/gemini-3.8-flash", "google/gemini-3.6-flash"] as const;
@@ -24,12 +25,12 @@ async function token(): Promise<string> {
 const overloaded = (e: unknown) => !(e instanceof PermanentError) || /gateway (404|429)/.test(String((e as Error).message));
 
 /** 3.8 Flash first; if it is overloaded, slow or not offered, 3.6 Flash at once. */
-export async function callGateway(reply: string, fetchFn?: FetchFn): Promise<ChatRaw> {
+export async function callGateway(reply: string, fetchFn?: FetchFn, examples: Example[] = []): Promise<ChatRaw> {
   const t = await token();
   let last: unknown;
   for (const model of GATEWAY_MODELS) {
     try {
-      return await callChat({ name: "gateway", url: URL, token: t, model, reply, timeoutMs: CALL_TIMEOUT_MS, fetchFn });
+      return await callChat({ name: "gateway", url: URL, token: t, model, reply, examples, timeoutMs: CALL_TIMEOUT_MS, fetchFn });
     } catch (e) {
       last = e;
       if (!overloaded(e)) throw e;

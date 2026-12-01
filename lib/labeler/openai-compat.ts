@@ -1,5 +1,6 @@
 import { PermanentError } from "@/lib/retry";
-import { RESPONSE_SCHEMA, SYSTEM_PROMPT, type GeminiRaw } from "./gemini";
+import { RESPONSE_SCHEMA, SYSTEM_PROMPT, userContent, type GeminiRaw } from "./gemini";
+import type { Example } from "./examples";
 
 export interface ChatRaw extends GeminiRaw {
   model: string;
@@ -21,6 +22,7 @@ export async function callChat(o: {
   extra?: Record<string, unknown>;
   headers?: Record<string, string>;
   reply: string;
+  examples?: Example[];
   timeoutMs?: number;
   fetchFn?: FetchFn;
 }): Promise<ChatRaw> {
@@ -31,7 +33,7 @@ export async function callChat(o: {
       model: o.model,
       messages: [
         { role: "system", content: SYSTEM_PROMPT },
-        { role: "user", content: `<reply>\n${o.reply.replaceAll("</reply>", "")}\n</reply>` },
+        { role: "user", content: userContent(o.reply, o.examples) },
       ],
       response_format: { type: "json_schema", json_schema: { name: "reply_label", strict: true, schema: RESPONSE_SCHEMA } },
       temperature: 0,

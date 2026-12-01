@@ -6,7 +6,9 @@ import { sendEmail } from "@/lib/email/outbox";
 import { callGemini, GEMINI_MODEL, GEMINI_MODELS, type GeminiRaw } from "@/lib/labeler/gemini";
 import { callOpenRouter, OPENROUTER_MODELS } from "@/lib/labeler/openrouter";
 import { callGateway, GATEWAY_MODELS, gatewayAvailable } from "@/lib/labeler/gateway";
-import { heuristicLabel } from "@/lib/labeler/heuristic";
+import { extractFee, heuristicLabel } from "@/lib/labeler/heuristic";
+import { pickExamples, type Example } from "@/lib/labeler/examples";
+import { correctionExamples } from "./feedback";
 import { parseLabel, type LabelResult } from "@/lib/labeler/schema";
 import { costInr } from "@/lib/pricing";
 import { PermanentError, RateLimitError, withRetry } from "@/lib/retry";
@@ -14,6 +16,8 @@ import { PermanentError, RateLimitError, withRetry } from "@/lib/retry";
 /** Stop retrying after this long so a slow provider day still ends in an escalation, not a hung request. */
 const LABEL_DEADLINE_MS = 90_000;
 const COOLDOWN_KEY = "labeler_route_cooldown";
+/** Offline only: reuse a corrected label when the reply is nearly the same text. */
+const STRONG_MATCH = 0.75;
 /** Bad key / no card on file / model not offered: try that route again after 15 min. */
 const PERMANENT_COOLDOWN_MS = 15 * 60_000;
 const MIN_RATE_LIMIT_COOLDOWN_MS = 60_000;
@@ -44,7 +48,7 @@ export async function costSnapshot(store: Store, now: Date) {
   };
 }
 
-type GeminiFn = (apiKey: string, reply: string) => Promise<GeminiRaw>;
+type GeminiFn = (apiKey: string, reply: string, examples?: Example[]) => Promise<GeminiRaw>;
 let geminiOverride: GeminiFn | undefined;
 
 interface RawLabel extends GeminiRaw {
@@ -54,7 +58,7 @@ interface RawLabel extends GeminiRaw {
 export interface Provider {
   name: "gateway" | "gemini" | "openrouter";
   model: string;
-  call: (reply: string) => Promise<RawLabel>;
+  call: (reply: string, examples: Example[]) => Promise<RawLabel>;
 }
 
 /**
@@ -66,24 +70,24 @@ export function providers(): Provider[] {
   const cfg = getConfig();
   if (geminiOverride) {
     const fn = geminiOverride;
-    return [{ name: "gemini", model: GEMINI_MODEL, call: async (t) => ({ ...(await fn("test", t)), model: GEMINI_MODEL, costUsd: null }) }];
+    return [{ name: "gemini", model: GEMINI_MODEL, call: async (t, ex) => ({ ...(await fn("test", t, ex)), model: GEMINI_MODEL, costUsd: null }) }];
   }
   const list: Provider[] = [];
-  if (gatewayAvailable()) list.push({ name: "gateway", model: GATEWAY_MODELS.join(" → "), call: (t) => callGateway(t) });
+  if (gatewayAvailable()) list.push({ name: "gateway", model: GATEWAY_MODELS.join(" → "), call: (t, ex) => callGateway(t, undefined, ex) });
   if (cfg.GEMINI_API_KEY) {
     const key = cfg.GEMINI_API_KEY;
     list.push({
       name: "gemini",
       model: GEMINI_MODELS.join(" → "),
-      call: async (t) => {
-        const r = await callGemini(key, t);
+      call: async (t, ex) => {
+        const r = await callGemini(key, t, ex);
         return { ...r, model: r.model ?? GEMINI_MODEL, costUsd: null };
       },
     });
   }
   if (cfg.OPENROUTER_API_KEY) {
     const key = cfg.OPENROUTER_API_KEY;
-    list.push({ name: "openrouter", model: OPENROUTER_MODELS.join(" → "), call: (t) => callOpenRouter(key, t) });
+    list.push({ name: "openrouter", model: OPENROUTER_MODELS.join(" → "), call: (t, ex) => callOpenRouter(key, t, fetch, ex) });
   }
   return list;
 }
@@ -118,7 +122,27 @@ export async function labelReply(
 ): Promise<LabelResult> {
   const cfg = getConfig();
   const all = providers();
-  if (!all.length) return { ok: true, label: heuristicLabel(text), labeler: "heuristic" };
+
+  // Feedback loop: Retrieve the manager's most similar past corrections; Apply them as examples.
+  const examples = pickExamples(text, await correctionExamples(store));
+  if (examples.length)
+    await store.insertEvent({
+      id: randomUUID(),
+      invitation_id: ctx.invitation_id,
+      upload_id: null,
+      type: "feedback_applied",
+      detail: { examples: examples.map((e) => ({ intent: e.intent, score: Math.round(e.score * 100) / 100 })) },
+      created_at: ctx.now.toISOString(),
+    });
+  const fb = examples.length ? `+fb${examples.length}` : "";
+  const offline = (labeler: string): LabelResult => {
+    // Without a model, a near-identical corrected reply is the best evidence we have.
+    const best = examples[0];
+    if (best && best.score >= STRONG_MATCH)
+      return { ok: true, label: { intent: best.intent, fee: extractFee(text), out_of_brief: best.intent === "out_of_brief", out_of_brief_topic: best.intent === "out_of_brief" ? "other" : null }, labeler: `${labeler}+fb` };
+    return { ok: true, label: heuristicLabel(text), labeler };
+  };
+  if (!all.length) return offline("heuristic");
 
   const before = await costSnapshot(store, ctx.now);
   if (before.killed) {
@@ -147,7 +171,7 @@ export async function labelReply(
             if (cooldown[p.name] > Date.now()) continue;
             if (Date.now() > deadline) throw new PermanentError(`labeler deadline passed; last error: ${lastMsg}`);
             try {
-              const raw = await p.call(text);
+              const raw = await p.call(text, examples);
               await log(store, raw.model, raw.inputTokens, raw.outputTokens, raw.costUsd, true, ctx);
               used = p;
               return raw;
@@ -178,7 +202,7 @@ export async function labelReply(
   if (after.killed) await notifyOnce(store, "cost_kill", ctx.manager_email, ctx.now, after.spend_today_inr, cfg.DAILY_COST_KILL_INR);
   else if (after.alert) await notifyOnce(store, "cost_alert", ctx.manager_email, ctx.now, after.spend_today_inr, cfg.DAILY_COST_ALERT_INR);
 
-  if (r.ok && r.value && used) return parseLabel(r.value.text, `${(used as Provider).name}:${r.value.model}`);
+  if (r.ok && r.value && used) return parseLabel(r.value.text, `${(used as Provider).name}:${r.value.model}${fb}`);
 
   // No model reachable (bad key, no card, out of quota, outage): label with the offline rules
   // instead of escalating everything. The rules engine and the fee caps still decide (ADR 0009).
@@ -191,7 +215,7 @@ export async function labelReply(
     detail: { reason: r.error ?? "unavailable" },
     created_at: ctx.now.toISOString(),
   });
-  return { ok: true, label: heuristicLabel(text), labeler: "heuristic:fallback" };
+  return offline("heuristic:fallback");
 }
 
 async function log(store: Store, model: string, input: number, output: number, costUsd: number | null, ok: boolean, ctx: { invitation_id: string; now: Date }) {
