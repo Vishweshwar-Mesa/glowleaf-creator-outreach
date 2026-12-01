@@ -19,46 +19,68 @@
 - **Env var names** (values live in Vercel / `.env.local`, never in git): `AI_GATEWAY_API_KEY` (optional on Vercel, ADR 0008), `GEMINI_API_KEY`, `OPENROUTER_API_KEY` (ADR 0006), `RESEND_API_KEY`, `RESEND_FROM`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `TICK_SECRET`, `EMAIL_MODE` (`sandbox`|`live`), `REMINDER_AFTER_MIN` (40), `NO_RESPONSE_AFTER_MIN` (80), `HARD_STOP_MIN` (105), `DAILY_COST_ALERT_INR` (1000), `DAILY_COST_KILL_INR` (10000).
 - **Accounts:** GitHub `Vishweshwar-Mesa`, Vercel `vishweshwar-mesa`. Supabase: `glowleaf-outreach` (Vercel Marketplace integration, team vishu-mesa). Still to gather: Resend key + sender, OpenRouter (or Gemini) key, a creator test inbox, the manager inbox.
 
-## Pre-build pack (Mesa Part A)
+## Pre-build pack (Mesa Part A), audited against the build on 2026-12-02
+Source of rules: Mihir's playbook snapshot dated 13 Nov 2026 (the live playbook doc was not reachable from the build session). Evidence comes only from the Mesa brief PDF and the owner's answers.
 
 ### A0. Automation brief
-- **Pain:** about 9 days to lock a campaign; about 1 in 4 deals closes above the approved rate. Roughly 4 campaigns a month × 12-15 micro-creators.
-- **User:** Glowleaf's influencer/campaign manager (the owner of each upload).
-- **Outcome:** every invitation reaches a final status (CONFIRMED / DECLINED / NO_RESPONSE / ESCALATED) within 2 hours of upload, with 0 deals above `max_fee`.
-- **Journey today:** (1) manager builds the roster; (2) emails each creator by hand; (3) waits for replies; (4) haggles one by one; (5) concedes above the rate to close; (6) chases silent creators; (7) after about 9 days still lacks a full picture, so the campaign slips and the budget overruns.
-- **So what:** a slipped launch delays revenue, and above-rate deals cut campaign margin directly.
+- **Pain:** about 9 days to lock a campaign; about 1 in 4 deals closes above the approved rate. About 4 campaigns a month × 12-15 micro-creators. The launch window is often gone by the time deals lock.
+- **User:** Glowleaf's brand manager (the `manager_email` on each invitation).
+- **Outcome:** every invitation reaches one final status (CONFIRMED / DECLINED / NO_RESPONSE / ESCALATED) within 2 hours of upload, with 0 deals above `max_fee`, and the manager hears back once.
+- **Journey today:** (1) manager builds the roster; (2) emails each creator by hand; (3) reads replies; (4) negotiates fees one by one; (5) concedes above the rate to close; (6) chases silent creators; (7) about 9 days later still has no full picture, so the launch window slips.
+- **So what:** a slipped launch delays revenue; over-rate deals cut campaign margin directly (1 in 4 deals). Output metric: hours from upload to all-final, and share of deals above max, not "emails sent".
 
 ### A1. The 9 checks
-| # | Check | Group | Question | Evidence | Yes/No |
+| # | Check | Group | Question | Evidence (brief) | Yes/No |
 |---|---|---|---|---|---|
-| 01 | Problem real | Kill | Documented ongoing pain? | 9 days per campaign, 1 in 4 deals over rate | Yes |
-| 02 | Workflow repeated | Kill | Recurs regularly? | About 4 campaigns a month × 12-15 creators | Yes |
-| 03 | Input available | Kill | Inputs exist now? | Mesa Excel template (Creators + Invitations sheets) | Yes |
-| 04 | Output valuable | Sizing | Someone acts on it? | Manager uses the summary to lock the campaign | Yes |
-| 05 | Impact measurable | Sizing | Baseline and target? | 9 days → under 2 h; 25% over-rate → 0% | Yes |
-| 06 | Failure risk OK | Boundary | Cost of a wrong output? | An over-rate deal or wrong commitment costs money; capped in code, and out-of-brief asks escalate | Yes (code-bounded) |
-| 07 | Judgment protected | Boundary | Human before consequential steps? | Fees are pre-approved by the manager; anything outside the brief goes to the manager | Yes |
-| 08 | ROI worth it | Sizing | Benefit > cost? | Gemini cost is paise per reply; free tiers elsewhere | Yes |
-| 09 | Owner clear | Boundary | One accountable person? | `manager_email` per invitation | Yes |
+| 01 | Problem real | Kill | Documented ongoing pain? | "about nine days to lock a campaign"; "one deal in four closes above the rate" | Yes |
+| 02 | Workflow repeated | Kill | Recurs regularly? | "about four influencer campaigns a month", 12-15 creators each | Yes |
+| 03 | Input available | Kill | Inputs exist now? | Excel roster, template provided (Creators + Invitations sheets); creators reachable by email | Yes |
+| 04 | Output valuable | Sizing | Someone acts on it? | Owner wants deals closed in a day; manager acts on escalations and the summary | Yes |
+| 05 | Impact measurable | Sizing | Baseline and target? | 9 days → within 2 h; 25% over rate → 0% | Yes |
+| 06 | Failure risk OK | Boundary | Cost of a wrong output? | A wrong "confirmed" commits money. Bounded in code: fee cap in engine + outbox, deal only on a clear yes, out-of-brief asks escalate | Yes (code-bounded) |
+| 07 | Judgment protected | Boundary | Human before consequential steps? | Fees are pre-approved by the manager in the roster; exclusivity / ad reuse not in the brief go to her ("That is the manager's call") | Yes, with the Cut |
+| 08 | ROI worth it | Sizing | Benefit > cost? | Gemini Flash ≈ ₹0.05 per reply; free tiers for Vercel, Supabase, Resend; one avoided over-rate deal outweighs a month of running cost | Yes |
+| 09 | Owner clear | Boundary | One accountable person? | The brand manager named on each invitation | Yes |
 
-**The cut:** the client wants deals closed without the manager, but exclusivity, ad-reuse or anything outside the brief cannot be decided by the system. Instead it escalates to the manager with a separate email and neither agrees nor refuses.
+**The Cut:** the owner wants deals closed without the manager, but the system may not agree to or refuse exclusivity or ad-reuse that the brief doesn't mention, may not go above max, and may not treat a fee ask as a deal. Build instead: escalate those to the manager (separate `ESCALATION [INV-xxx]` email, holding note to the creator), cap fees in code, and confirm only on a clear yes.
 
 ### A2. Pre-build steps
-1. **Outcome:** campaigns locked the same day at or below the approved rates (rupees saved = over-rate premium avoided).
-2. **Baseline:** 9 days to lock; 25% of deals above the approved rate. No per-deal history is available (not in the case).
-3. **Workflow redesign:** the upload replaces manual emailing. AI only labels replies. Fee decisions, reminders and closures are code. The manager handles escalations and corrections only. **Capability ceiling:** Resend free tier is 100 emails/day, about 4-5 per creator, so warn above 20 invitations/day and refuse above 25.
-4. **Measurement:** primary metric is hours from upload to all-final and the share of deals above max (target 0). Lag: same day. Early warnings: escalation rate, correction rate, AI spend/day.
-5. **Kill criteria:** early: manager correction rate > 20% halts automation (G-k). Lagging: AI spend ≥ ₹10,000/day stops AI calls (G-i). Action: halt, root-cause, fix, redeploy.
+1. **Outcome:** campaigns locked the same day at or below approved rates (rupees: the over-rate premium avoided on 1 in 4 deals).
+2. **Baseline:** 9 days to lock; 25% of deals above the approved rate. Per-deal fee history: not in the case.
+3. **Workflow redesign:** the upload replaces manual emailing; the LLM only labels replies; fees, proposals, counters, reminders and closures are code; the manager handles escalations and corrections only. Upstream: the roster must be complete (else nothing is sent). Downstream: one summary email. **Capability ceiling:** Resend free tier 100 emails/day ≈ 4-5 per creator → warn above 20 invitations/day, refuse above 25 (G-j).
+4. **Measurement:** primary: minutes from upload to all-final, and share of deals above max (target 0). Lag: same day. Early warnings: escalation rate, correction rate, labeler fallback events, AI spend/day.
+5. **Kill criteria:** early: manager correction rate > 20% (≥ 5 decisions, 30 days) halts automation (G-k). Lagging: AI spend ≥ ₹10,000/day stops AI calls (G-i). Action: halt → root-cause → fix → redeploy (RUNBOOK).
 
-### A3. Components map
+### A3. Components map (matches the deployed code)
 | Actor | Trigger | Input | Context | Processing | AI | Output |
 |---|---|---|---|---|---|---|
-| Manager | Uploads xlsx/JSON | `/api/upload` parses and zod-validates; blocks on incomplete file | Creator fees, daily caps, suppression list | Rules engine creates invitations; outbox gate | – | Invitation emails; validation-failure email |
-| Creator | Replies by email | `/api/replies` (subject `[INV-xxx]`) | Invitation state + counters in Postgres | Deterministic pre-checks (opt-out, exclusivity/ad-reuse) → rules engine | Gemini Flash labels intent/fee/out-of-brief (never sees max_fee) | Confirm / counter / clarify / decline / holding email |
-| Scheduler | `/api/tick` (cron + lazy) | Clock (sandbox offset) | Timers 40/80/105 min | Reminder → NO_RESPONSE → hard stop | – | Reminder; summary email to manager |
-| Manager (gate) | Escalation / summary email | Dashboard | Emails per invitation | Correction recorded | – | Human decision; correction-rate kill switch |
+| Brand manager | Uploads Excel roster | `/api/upload`: parse + zod validate; incomplete file blocks all sends | Fees (standard, max), daily caps, suppression list | Create invitations; outbox gate (fee cap, `[INV]` subject, idempotency, ceiling) | – | Invite emails; or "upload rejected" email to manager |
+| Creator | Replies to the email | `/api/replies` (`[INV-xxx]` in subject) | Invitation row = state object (status, offered fee, counters ≤ 1), deliverables | Deterministic pre-checks (opt-out, exclusivity / ad reuse not in deliverables) → rules engine decides | Gemini 3.8 Flash → 3.6 Flash labels intent + fee only (never sees fees or rules); route chain AI Gateway → Gemini → OpenRouter; offline rules if none answers | Confirm / "please confirm" / counter at max / clarify / polite no / holding note |
+| Scheduler | Supabase pg_cron every minute → `/api/tick` (plus lazy tick) | Clock | Timers 40 / 80 / 105 min | Reminder → NO_RESPONSE → hard stop | – | Reminder; one "Creator outreach summary" |
+| **Manager gate (dashed)** | `ESCALATION [INV-xxx]` email, summary, dashboard | Dashboard sheet | Full email thread | Correction recorded → correction rate | – | Her decision; halt if corrections > 20% |
 
-Clean list to copy by hand: Upload (trigger) → Parse + validate (input) → Fees/limits/suppression (context) → Rules engine + outbox gate (processing) → Gemini label only (AI) → Emails + summary (output) → **Manager gate** (escalations, corrections; dashed).
+Copy-by-hand list: Manager uploads roster (Trigger) → Parse + validate, block if incomplete (Input) → Fees, caps, opt-outs, invitation state (Context) → Pre-checks + rules engine + outbox gate (Processing) → Gemini Flash labels reply only (AI) → Creator emails + one summary (Output) → **Manager gate, dashed**: escalations, corrections. Scheduler row: pg_cron every minute → reminder → no response → summary.
+
+### A4. First prompt (one line)
+"Build Glowleaf Creator Outreach: a Next.js app on Vercel + Supabase where the brand manager uploads an Excel roster, the system emails each creator the standard fee via one outbox gate, Gemini Flash only labels replies (never sees fees) while a code rules engine confirms, proposes, counters once at max, clarifies once, reminds once and escalates exclusivity/ad-reuse, ending every invitation in one status with one summary within 2 h; light/dark dashboard; cap at 25 invitations/day (Resend 100/day)." Keys gathered: Gemini (or OpenRouter / AI Gateway), Resend key + sender, Supabase (Vercel Marketplace), TICK_SECRET.
+
+### A5. Deploy gate: evals
+`evals/cases.ts` (Input / Expected / Assertion / Severity): 24 cases, 17 critical, 7 high. Last runs: local 24/24, production (Supabase) 24/24 on 2026-12-02. Harness: `evals/run.ts` → report card + `report.json`; CI runs it on every push.
+
+## Part B (guardrails and the rest), audited 2026-12-02
+- **B1 Guardrails:** G-a … G-k in `docs/GUARDRAILS.md`. Silent failures made loud: incomplete file → manager email, nothing sent; model failure → logged `ai_call_failed` + fallback event, dashboard shows the labeler per reply; send failure → escalate. No good answer → never guess a deal: unclear → ask once → no. Rule conflicts: the brief's "every subject starts with [INV]" vs exact `ESCALATION [INV-004]` / `Creator outreach summary` subjects, resolved in ADR 0004. External variables: Resend, Gemini, clock (sandbox offset), with overrides (EMAIL_MODE, route chain, `clear_halt`). Friction: no bulk approve; each escalation is its own email and sheet. Owner: the brand manager.
+- **B2 Feedback loop:** Act = decision + email; Signal = manager correction (wrong final status); Capture = `corrections` (from/correct status, note); Store = linked to the invitation and reply; Retrieve/Apply = **open item** (corrections only feed the G-k halt today, not the labeler). Numbers: correction rate (halt > 20%), escalation rate, fallback count.
+- **B3 Evals:** see A5. Hard assertions only (fees, statuses, subjects, counts); soft rubric (email tone) **open item**. Coverage per rule: valid / invalid / boundary (E02-E04, E06) / garbage (E14) / injection (E13), not yet all five types for every rule (**open item**). Maker-checker: **open item** (cases written by the same model that built the app).
+- **B4 Agents:** deliberately a pipeline, not an agent: one LLM call per reply that only labels; the invitation row is the state object (status ∈ 7 values, counters ∈ {0,1}, DB CHECK) and the decision gate; retries capped (1 + 3, permanent errors stop, routes cool down). No framework needed.
+- **B5 Cost and scale:** `ai_calls` logs tokens and ₹ per call; ≈ ₹0.05 per reply; alert ₹1,000/day, kill ₹10,000/day; free-tier limits: Resend 100/day (G-j), Gemini free quota (hit on 2026-12-02 → fallback), Supabase free (pg_cron keeps it active).
+- **B6 Scraping:** not relevant (all data comes from the roster and replies).
+- **B7 After launch:** owner = brand manager; rules and edge cases in this file + ADRs; revert = promote previous Vercel deployment, then `git revert` (RUNBOOK); debug order per playbook (recent changes → AI layer → DB → hosting → external APIs).
+- **B8 Delivery:** label = automation with sending (an agent in Mihir's sense: it sends emails), but decisions are code. Write access by API key (Resend), no OAuth needed. V1 on Vercel; repo public. Viva: why the LLM only labels, why the cap is checked twice, why a fee ask isn't a deal, why exclusivity in the deliverables isn't escalated, why fallback instead of escalate-all.
+
+### Open items
+1. Feedback loop Retrieve/Apply (corrections → labeler).
+2. Evals: five types per rule, a soft rubric for email tone, maker-checker review by a different LLM.
+3. A working paid model route (Gemini billing or a card on Vercel AI Gateway); `RESEND_FROM`; Mesa's Excel template; real inbound replies need a verified Resend domain.
 
 ## UI notes
 - Status colours: CONFIRMED green, DECLINED red, NO_RESPONSE grey, ESCALATED amber, open states blue. Always a dot plus a text label.

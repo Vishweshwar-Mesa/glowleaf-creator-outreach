@@ -2,6 +2,11 @@
 
 All changes, newest first. Each entry: **what** changed, **why**, **how**.
 
+## 2026-12-02 — Mesa build checks re-run against the built app
+- **What:** Part A (brief, 9 checks + the Cut, 5 pre-build steps, components map, first prompt, evals gate) rewritten to match the deployed code, and a Part B audit (guardrails, feedback loop, evals, agents, cost, after-launch, delivery) with an open-items list, in `docs/PROJECT_CONTEXT.md`.
+- **Why:** the owner ran the Mesa build-checks skill; the old pack predated the "please confirm" rule, the provider chain with offline fallback and the pg_cron tick, and a map that doesn't match the app loses marks.
+- **How:** checked against the brief PDF, `docs/GUARDRAILS.md`, `docs/RUNBOOK.md` and `evals/cases.ts`; rules from the playbook snapshot dated 13 Nov 2026 (live playbook not reachable).
+
 ## 2026-12-02 — UI redesign: botanical theme, live negotiation pipeline, GSAP motion
 - **What:** new "botanical serum" theme (cream / leaf green / vitamin-C amber; deep green-black in dark mode; Fraunces display serif). Dashboard rebuilt around the case: a campaign hero with a "% locked" ring of the outcome mix and count-up stats (confirmed, committed fees vs approved max, needs your decision, still being chased, minutes to the 2 h summary); a six-lane **negotiation pipeline** board (Invited → Negotiating → Confirmed / Needs you / Declined / No response) whose cards carry a fee bar (standard tick, fee vs max) and glide to their new lane with **GSAP Flip** when a reply changes their status; a live email activity feed; a drag-and-drop roster upload with a demo roster download; capacity meters. The table view stays one click away. DEMO rows are tagged.
 - **Why:** the owner found the UI bland and asked for GSAP animation and designs tied to the case and its activity. References: a creator deal-pipeline kanban, 21st.dev FLIP kanban boards, Codrops' GSAP Flip layout transitions.
