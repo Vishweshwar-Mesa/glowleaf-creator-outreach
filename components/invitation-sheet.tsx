@@ -115,9 +115,10 @@ export function InvitationSheet({ id, focus, sandbox, onClose, onChanged }: { id
               </ol>
             </section>
 
-            {sandbox && !FINAL.includes(inv.status) && (
+            {!FINAL.includes(inv.status) && (
               <section className="rounded-lg border border-dashed border-border p-3">
-                <label htmlFor="sim" className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Sandbox: simulate a creator reply</label>
+                <label htmlFor="sim" className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Simulate a creator reply</label>
+                <p className="mt-1 text-xs text-muted-foreground">{sandbox ? "Sandbox: the reply is processed like a real email; nothing is sent." : "Live: processed like a real email reply. The answer goes to the creator's real address (never to @example.com sample addresses)."}</p>
                 <textarea id="sim" value={reply} onChange={(e) => setReply(e.target.value)} rows={3} placeholder="e.g. I'd do it for 12,000"
                   className="mt-2 w-full rounded-md border border-input bg-background p-2 text-sm" />
                 <Button className="mt-2" disabled={busy || !reply.trim()} onClick={() => post("/api/replies", { invite_id: inv.invite_id, from: inv.creator_email, body: reply }, "Reply processed").then(() => setReply(""))}>

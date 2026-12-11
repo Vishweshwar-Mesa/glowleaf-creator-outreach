@@ -4,6 +4,11 @@ All changes, newest first. Each entry: **what** changed, **why**, **how**.
 
 
 
+
+## 2026-12-11 — The two links are replicas; evals can run against the live link
+- **What:** "Simulate a creator reply" is shown on both copies (on live it is processed like a real email reply; answers go to the creator's real address, never to sample @example.com addresses). Sample data can be loaded into a copy that already has creators (`POST /api/admin/seed {"force":true}`; refuses twice). Evals: each run uses its own campaign name `Glow Serum Launch (eval <run>)`, so tests never join a real campaign; on the live copy (clock can't be fast-forwarded) the 6 sandbox-only cases are reported as skipped and 5 others skip only their "nothing more after N minutes" wait; E53 no longer fast-forwards.
+- **Why:** the owner submitted the live link and wants both links to behave the same and the live link tested hard against the brief.
+- **How:** `components/invitation-sheet.tsx`, `lib/services/seed.ts`, `app/api/admin/seed`, `evals/cases.ts` (`SANDBOX_ONLY`, `Ctx.run`, `Ctx.live`), `evals/run.ts`. 146 tests, local evals 58/58.
 ## 2026-12-11 — Daily limits follow the email service; the live link is the submitted one
 - **What:** `limitsFor(cfg)`: Resend keeps 20/25 invitations and 100 emails a day; Gmail (the live copy) gets 80/100 invitations and 500 emails a day. Upload capacity, the outbox ceiling and `/api/status` all use it. README and SUBMISSION now name https://glowleaf-outreach-live.vercel.app as the submitted link.
 - **Why:** the owner submitted the live link, so graders' scripts hit the Gmail copy; its old 25/day refusal and 100-email ceiling (sized for Resend) could have rejected a grader's batch. Workspace Gmail allows ~2,000 emails a day.

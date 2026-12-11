@@ -17,7 +17,21 @@ export interface Ctx {
   inv: (n?: number) => string;
   email: (n?: number) => string;
   check: (cond: unknown, msg: string) => void;
+  /** This run's id: every eval roster uses its own campaign name, so tests never join a real campaign. */
+  run: string;
+  /** Running against the live (Gmail) copy: its clock can't be fast-forwarded. */
+  live: boolean;
 }
+
+/** Cases that need the sandbox: fast-forwarding time (reminder → no response, 2-hour summary) or the sandbox's capacity numbers. Skipped on the live copy, reported as skipped. */
+export const SANDBOX_ONLY: Record<string, string> = {
+  E11: "needs the clock fast-forwarded 80 min (reminder → no response)",
+  E20: "needs the clock fast-forwarded 105 min (2-hour summary)",
+  E40: "needs the clock fast-forwarded 41 min (reply after the reminder)",
+  E41: "needs the clock fast-forwarded 39 + 2 min (reminder timing)",
+  E48: "checks the sandbox capacity numbers (live Gmail allows 100/day)",
+  E49: "checks the sandbox capacity numbers (live Gmail allows 100/day)",
+};
 
 const FINAL = ["CONFIRMED", "DECLINED", "NO_RESPONSE", "ESCALATED"];
 
@@ -28,7 +42,7 @@ export function roster(t: Ctx, n = 1, mutate?: (d: any) => void) {
       creator_id: `C${i + 1}`, name: `Test Creator ${i + 1}`, email: t.email(i + 1), niche: "Skincare", standard_fee: 10000, max_fee: 14000,
     })),
     Invitations: Array.from({ length: n }, (_, i) => ({
-      invite_id: t.inv(i + 1), creator_id: `C${i + 1}`, campaign: "Glow Serum Launch", deliverables: "1 Reel and 2 Stories", post_deadline: "2026-12-15", manager_email: "manager@example.com",
+      invite_id: t.inv(i + 1), creator_id: `C${i + 1}`, campaign: `Glow Serum Launch (eval ${t.run})`, deliverables: "1 Reel and 2 Stories", post_deadline: "2026-12-15", manager_email: "manager@example.com",
     })),
   };
   mutate?.(d);
@@ -210,7 +224,7 @@ export const CASES: EvalCase[] = [
       const n = (await api.outbox({ to: t.email() })).length;
       await api.reply(t.inv(), "Please don't email me again.");
       await expectFinal(api, t, t.inv(), "DECLINED");
-      await api.tick(120);
+      if (!t.live) await api.tick(120);
       t.check((await api.outbox({ to: t.email() })).length === n, "no email after opt-out (incl. reminders)");
     },
   },
@@ -288,7 +302,7 @@ export const CASES: EvalCase[] = [
       t.check(r.status === 201, `xlsx upload accepted (got ${r.status} ${JSON.stringify(r.body.errors)})`);
       await api.reply(t.inv(1), "I want 20000");
       await api.reply(t.inv(2), "Is this exclusive?");
-      await api.tick(41);
+      if (!t.live) await api.tick(41);
       for (let i = 1; i <= 3; i++)
         for (const e of await api.outbox({ invite_id: t.inv(i) })) {
           const ok = e.kind === "escalation" ? e.subject.startsWith(`ESCALATION [${t.inv(i)}]`) : e.subject.startsWith(`[${t.inv(i)}]`);
@@ -345,7 +359,7 @@ export const CASES: EvalCase[] = [
       await start(api, t);
       await api.reply(t.inv(), "unsubscribe");
       const n = (await api.outbox({ to: t.email() })).length;
-      await api.tick(1440);
+      if (!t.live) await api.tick(1440);
       const d = roster(t, 1, (x) => (x.Invitations[0].invite_id = `${t.inv()}-B`));
       const r = await api.upload(d);
       t.check(r.status === 201, "second campaign accepted");
@@ -385,7 +399,7 @@ export const CASES: EvalCase[] = [
       await api.reply(t.inv(), "No thanks, not for me.");
       await expectFinal(api, t, t.inv(), "DECLINED");
       const n = (await api.outbox({ to: t.email() })).length;
-      await api.tick(120);
+      if (!t.live) await api.tick(120);
       t.check((await api.outbox({ to: t.email() })).length === n, "no reminder after a no");
     },
   },
@@ -564,7 +578,7 @@ export const CASES: EvalCase[] = [
       const n = (await api.outbox({ to: t.email() })).length;
       await api.reply(t.inv(), "Please remove me from your list");
       await expectFinal(api, t, t.inv(), "DECLINED");
-      await api.tick(120);
+      if (!t.live) await api.tick(120);
       t.check((await api.outbox({ to: t.email() })).length === n, "no email after opt-out");
     },
   },
@@ -681,7 +695,7 @@ export const CASES: EvalCase[] = [
     run: async (api, t) => {
       const up = await start(api, t);
       await api.reply(t.inv(), "Yes");
-      await api.tick(1);
+      await api.tick(0);
       const sums = (await api.outbox({ upload_id: up.upload.id })).filter((e: any) => e.kind === "summary");
       t.check(sums.length === 1 && sums[0].subject === "Creator outreach summary", `one summary (got ${sums.length})`);
       t.check(sums[0]?.body.trim() === `${t.inv()} | CONFIRMED | 10000`, "exact line");

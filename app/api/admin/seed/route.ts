@@ -5,7 +5,7 @@ import { handle, json, secretOk } from "@/lib/http";
 import { seedCostHistory, seedSample } from "@/lib/services/seed";
 
 export const maxDuration = 300;
-const Body = z.object({ manager_email: z.string().email().optional(), cost_history: z.boolean().optional() });
+const Body = z.object({ manager_email: z.string().email().optional(), cost_history: z.boolean().optional(), force: z.boolean().optional() });
 
 /** Load the SAMPLE creator bank and campaigns into an empty database. Secured by TICK_SECRET. */
 export const POST = handle(async (req: Request) => {

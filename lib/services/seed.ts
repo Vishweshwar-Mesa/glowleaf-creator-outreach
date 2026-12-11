@@ -75,8 +75,9 @@ const NIGHT_CREAM = ["Aanya Mehta", "Rohan Iyer", "Meera Pillai", "Devika Menon"
 const SERUM = ["Aanya Mehta", "Zoya Khan", "Simran Kaur", "Kabir Shah", "Lavanya Reddy", "Ishita Rao", "Tara D'Souza", "Sneha Kulkarni", "Priya Bhatt", "Vikram Sethi", "Nikhil Joshi", "Neha Chawla"];
 const SPF = ["Tara D'Souza", "Arjun Nair", "Sahil Verma", "Ritika Das", "Karan Malhotra", "Aditya Rao", "Farah Siddiqui", "Simran Kaur"];
 
-export async function seedSample(store: Store, opts: { manager_email?: string } = {}) {
-  if ((await store.listCreators()).length) return { seeded: false, reason: "the creator bank is not empty" };
+export async function seedSample(store: Store, opts: { manager_email?: string; force?: boolean } = {}) {
+  if (!opts.force && (await store.listCreators()).length) return { seeded: false, reason: "the creator bank is not empty" };
+  if ((await store.listCampaigns()).some((c) => c.is_sample)) return { seeded: false, reason: "sample data is already loaded" };
   const manager = opts.manager_email ?? "brand.manager@example.com";
   const ids = new Map<string, string>();
   for (const [i, [name, niche, city, platform, followers, standard, max, tags]] of SAMPLE_CREATORS.entries()) {
