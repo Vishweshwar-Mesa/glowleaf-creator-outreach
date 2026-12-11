@@ -30,7 +30,7 @@ describe("manager summary", () => {
     expect(s.body).toBe("INV-001 | CONFIRMED | 10000\nINV-002 | DECLINED | -");
   });
 
-  it("live: the brief's lines first, then who, campaign, price and the negotiation step by step", async () => {
+  it("live: the summary is exactly the brief's lines; a second email has who, campaign, price and the negotiation", async () => {
     process.env.EMAIL_MODE = "live";
     setSender(async () => "sent");
     const { store } = await freshUpload();
@@ -39,8 +39,9 @@ describe("manager summary", () => {
     await reply(store, "INV-002", "No thanks, not for me");
     await tick(store, 0);
     const s = (await store.listEmails()).find((e) => e.kind === "summary")!;
-    const [head] = s.body.split("\n\nDETAILS");
-    expect(head).toBe("INV-001 | CONFIRMED | 12000\nINV-002 | DECLINED | -");
+    expect(s.body).toBe("INV-001 | CONFIRMED | 12000\nINV-002 | DECLINED | -");
+    const d = (await store.listEmails()).find((e) => e.kind === "summary_details")!;
+    expect(d.subject).toBe("Creator outreach: negotiation details");
     for (const want of [
       "Campaign: Glow Serum Launch (post by 2026-12-15)",
       "INV-001 · Riya Kapoor <riya.kapoor@example.com>",
@@ -52,6 +53,6 @@ describe("manager summary", () => {
       "Confirmed at Rs 12,000",
       "Result: DECLINED",
       "TOTALS: 1 confirmed, Rs 12,000 committed (Rs 2,000 under the approved max); 1 declined",
-    ]) expect(s.body).toContain(want);
+    ]) expect(d.body).toContain(want);
   });
 });

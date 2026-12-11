@@ -68,10 +68,15 @@ export const M = {
     subject: `ESCALATION [${i.invite_id}]`, // exact format from the brief; details are in the body
     body: `${i.invite_id} needs your decision. Nothing has been agreed or refused.\n\nCreator: ${i.creator_name} <${i.creator_email}> (${i.creator_id})\nCampaign: ${i.campaign}\nReason: ${reasonText(reason)}\nCurrent offer on the table: ${fmtFee(i.offered_fee)} (approved max ${fmtFee(i.max_fee)})\n\nCreator's message:\n${quote(excerpt)}\n\nThe creator has been told you will reply directly. Please reply to them from your own inbox.`,
   }),
-  /** The brief's exact lines first; the live copy appends a details section (who, campaign, price, negotiation). */
-  summary: (lines: string[], details?: string): Mail => ({
+  /** Exactly the brief's format: one line per invitation, nothing else. */
+  summary: (lines: string[]): Mail => ({
     subject: "Creator outreach summary",
-    body: details ? `${lines.join("\n")}\n\n${details}` : lines.join("\n"),
+    body: lines.join("\n"),
+  }),
+  /** Live copy only, sent right after the summary: who, which campaign, the price and the negotiation. */
+  summaryDetails: (details: string): Mail => ({
+    subject: "Creator outreach: negotiation details",
+    body: details,
   }),
   validation: (errors: string[]): Mail => ({
     subject: "Creator outreach: upload rejected (incomplete file)",

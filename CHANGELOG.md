@@ -5,6 +5,11 @@ All changes, newest first. Each entry: **what** changed, **why**, **how**.
 
 
 
+
+## 2026-12-11 — Summary exactly per the brief; negotiation matrix; offline labeler fixes
+- **What:** (1) "Creator outreach summary" is exactly the brief's lines on every copy; on the live copy the manager's details (creator, campaign, price, negotiation step by step) follow in a second email, "Creator outreach: negotiation details". (2) `evals/negotiation.ts`: 30 realistic conversations (₹/Rs/INR/k/lakh/Hinglish fee formats, haggling, counters, lower asks, conditional yes, exclusivity, ad reuse, opt-outs, STOP, injection, emoji) with global checks (no email above max, agreed ≤ max, ≤ 1 counter, ≤ 1 clarification, [INV-…] subjects). (3) Offline labeler: a fee inside a question ("Would 11.5k be okay?") is an ask, not a yes; "fine"/"works" phrasings are a yes.
+- **Why:** running the evals against the live (submitted) link showed the summary carried extra text a strict grader would reject (E53); the owner asked for negotiation testing, which found the two labeler gaps (the live copy labels with the offline rules).
+- **How:** `lib/email/templates.ts` (`M.summaryDetails`), `lib/services/tick.ts`, `lib/labeler/heuristic.ts` (`ASKING`, ACCEPT), `evals/negotiation.ts`, tests. 154 tests; local evals 58/58; negotiation matrix 30/30.
 ## 2026-12-11 — The two links are replicas; evals can run against the live link
 - **What:** "Simulate a creator reply" is shown on both copies (on live it is processed like a real email reply; answers go to the creator's real address, never to sample @example.com addresses). Sample data can be loaded into a copy that already has creators (`POST /api/admin/seed {"force":true}`; refuses twice). Evals: each run uses its own campaign name `Glow Serum Launch (eval <run>)`, so tests never join a real campaign; on the live copy (clock can't be fast-forwarded) the 6 sandbox-only cases are reported as skipped and 5 others skip only their "nothing more after N minutes" wait; E53 no longer fast-forwards.
 - **Why:** the owner submitted the live link and wants both links to behave the same and the live link tested hard against the brief.

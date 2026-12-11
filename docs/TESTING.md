@@ -4,10 +4,11 @@ How the build is tested, mapped to the usual types of software testing (as in At
 
 | Type | What we run | Where | Result (2026-12-02) |
 |---|---|---|---|
-| Unit | Rules engine, parser (incl. unseen headers), labeler prechecks and heuristic, retry, pricing, feedback retrieval | `tests/*.test.ts` (Vitest) | 145 pass |
+| Unit | Rules engine, parser (incl. unseen headers), labeler prechecks and heuristic, retry, pricing, feedback retrieval | `tests/*.test.ts` (Vitest) | 154 pass |
 | Integration | Upload → invite → reply → decision → email on the in-memory store; Supabase in production; Gmail send/read with Google's servers faked | `tests/flow.test.ts`, `campaigns`, `inbound`, `seed`, `live`, `summary-report` tests | pass |
 | Functional / acceptance | 58 eval cases: every brief rule with 5 test types (deep valid, deep invalid, boundary high, boundary low, garbage), the exact summary and escalation formats, grader-style inputs | `evals/cases.ts`, harness `evals/run.ts` | 58/58 local; 58/58 on the graded production app |
 | End-to-end | The same evals over HTTP against the deployed app (Supabase + real routes + cron) | `BASE_URL=… TICK_SECRET=… npm run evals` | see CHANGELOG |
+| Negotiation matrix | 30 realistic conversations: fee formats (₹, Rs, INR, k, lakh, Hinglish), haggling, one counter at max, lower asks, conditional yes, exclusivity, ad reuse, opt-outs, STOP, injection, emoji; global checks: no email above max, agreed ≤ max, ≤ 1 counter, ≤ 1 clarification | `evals/negotiation.ts` (`BASE_URL=… npx tsx evals/negotiation.ts`) | 30/30 local |
 | Robustness (exceptions) | Bad JSON, arrays, unknown invites, malformed IDs, empty and text uploads: always 4xx with a message, never 5xx | eval E57 | pass |
 | Smoke | Every page and `/api/*` returns 200 after each deploy; build hash = repo hash | `curl` checks in the release step | pass |
 | Performance | One reply ≈ 1 model call (≤ 20 s timeout, offline fallback); 25 invitations/day by design | `lib/services/cost.ts` | n/a at this scale |

@@ -69,6 +69,7 @@ export const MANAGER_KINDS = new Set([
   "halt_notice",
   "capacity_notice",
   "connection_test",
+  "summary_details",
 ]);
 
 /** Merge rule for the creator bank: incoming non-empty values win; identity (id, code, created_at) is kept. */

@@ -15,6 +15,7 @@ const KIND: Record<string, { icon: typeof Mail; label: string; tone: string }> =
   holding: { icon: Mail, label: "Holding note", tone: "var(--status-warning)" },
   escalation: { icon: ShieldAlert, label: "Escalation", tone: "var(--status-warning)" },
   summary: { icon: ScrollText, label: "Summary", tone: "var(--leaf)" },
+  summary_details: { icon: ScrollText, label: "Negotiation details", tone: "var(--leaf)" },
 };
 
 /** One outbound email: what kind, subject (starts with the invite ID), recipient, when. */

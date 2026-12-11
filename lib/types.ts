@@ -118,7 +118,8 @@ export type EmailKind =
   | "cost_kill"
   | "halt_notice"
   | "capacity_notice"
-  | "connection_test";
+  | "connection_test"
+  | "summary_details";
 
 export interface Email {
   id: string;

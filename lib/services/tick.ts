@@ -52,9 +52,13 @@ export async function runTick(store: Store, opts: { advanceMinutes?: number }): 
       const lines = invs
         .filter((i) => i.manager_email === m)
         .map((i) => summaryLine(i.invite_id, i.status as FinalStatus, i.agreed_fee));
-      // Graded/sandbox copy: exactly the brief's lines. Live copy: the same lines, then the manager's detailed report.
-      const details = cfg.EMAIL_MODE === "live" ? await summaryDetails(store, invs.filter((i) => i.manager_email === m)) : undefined;
-      await sendEmail(store, { idempotencyKey: `summary:${up.id}:${m}`, kind: "summary", to: m, ...M.summary(lines, details), upload_id: up.id, now });
+      // The summary is exactly the brief's lines on every copy. The live copy then sends the manager's
+      // detailed report (creator, campaign, price, negotiation) as a separate email right after it.
+      await sendEmail(store, { idempotencyKey: `summary:${up.id}:${m}`, kind: "summary", to: m, ...M.summary(lines), upload_id: up.id, now });
+      if (cfg.EMAIL_MODE === "live") {
+        const details = await summaryDetails(store, invs.filter((i) => i.manager_email === m));
+        await sendEmail(store, { idempotencyKey: `summary_details:${up.id}:${m}`, kind: "summary_details", to: m, ...M.summaryDetails(details), upload_id: up.id, now });
+      }
     }
     await store.updateUpload(up.id, { summary_sent_at: ts });
     out.summaries.push(up.id);

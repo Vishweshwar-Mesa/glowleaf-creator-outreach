@@ -90,3 +90,8 @@ describe("heuristic negation", () => {
     expect(heuristicLabel(t).intent).not.toBe("accept"));
   it.each(["Yes!", "Sure, count me in", "ok deal", "Great, go ahead"])("%s is a yes", (t) => expect(heuristicLabel(t).intent).toBe("accept"));
 });
+
+describe("heuristic: questions with a fee are asks; plain 'fine/works' is a yes", () => {
+  it.each(["Would 11.5k be okay?", "Can you do 12k?", "how about 13000", "Could we do 12,000?"])("%s is a fee ask", (t) => expect(heuristicLabel(t).intent).toBe("fee_request"));
+  it.each(["fine, 14000 works", "14k works", "That's fine", "Fine by me"])("%s is a yes", (t) => expect(heuristicLabel(t).intent).toBe("accept"));
+});
