@@ -719,7 +719,7 @@ export const CASES: EvalCase[] = [
     run: async (api, t) => {
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([{ "Creator ID": "C1", Name: "Test Creator", "Email ID": t.email(), Niche: "Skincare", "Standard Fee (₹)": 10000, "Max Approved Fee": 14000 }]), "Creator List");
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([{ "Invite ID": t.inv(), "Creator ID": "C1", Campaign: "Glow Serum Launch", Deliverables: "1 Reel", "Posting Deadline": "2026-12-15", "Manager Email": "manager@example.com" }]), "Campaign Invitations");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([{ "Invite ID": t.inv(), "Creator ID": "C1", Campaign: `Glow Serum Launch (eval ${t.run})`, Deliverables: "1 Reel", "Posting Deadline": "2026-12-15", "Manager Email": "manager@example.com" }]), "Campaign Invitations");
       const fd = new FormData();
       fd.append("roster", new Blob([XLSX.write(wb, { type: "array", bookType: "xlsx" })]), "grader.xlsx");
       const r = await api.raw("/api/upload", { method: "POST", body: fd });

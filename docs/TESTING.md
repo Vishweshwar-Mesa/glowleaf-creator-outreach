@@ -18,3 +18,15 @@ CI (`.github/workflows/ci.yml`) runs lint, typecheck, unit tests and the local e
 
 ## How graders' scripts can drive it
 See `docs/API.md`. Minimal run: `POST /api/upload` (the .xlsx), then `POST /api/replies` per creator, then `GET /api/summary?upload_id=…&format=text`.
+
+## Live link run (2026-12-11, https://glowleaf-outreach-live.vercel.app, commit 5e878a9)
+| Type (Atlassian) | Result |
+|---|---|
+| Smoke | 17 pages/APIs 200; bad JSON 400, unknown invite 404, empty upload 400, bad id 404, timer without secret 401 |
+| Functional + end-to-end (58 evals) | 52/52 runnable pass; 6 sandbox-only skipped (they fast-forward the clock: reminder → no response, 2-hour summary, sandbox capacity numbers); 0 critical, 0 high failures |
+| Negotiation matrix | 30/30 conversations as the brief requires |
+| Acceptance, real Gmail | 2-creator campaign to "+" aliases of the manager's inbox: invites, confirm, please-confirm, confirm, summary (brief's exact lines) and negotiation details all sent through Gmail with message IDs |
+| Performance | 250 concurrent requests (50 × 5 endpoints): 250 OK, 0 errors; pages p95 0.3 s; heavy APIs p95 ≈ 7 s under burst; single /api/status 0.7 s after removing test data |
+| Script clients | python-requests, urllib, node fetch, axios, Go: all reach the API (no bot blocking) |
+
+Test data created by the runs (132 invitations, emails, replies, uploads) was removed afterwards; real and sample campaigns were kept.

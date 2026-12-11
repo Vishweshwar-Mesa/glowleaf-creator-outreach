@@ -6,6 +6,11 @@ All changes, newest first. Each entry: **what** changed, **why**, **how**.
 
 
 
+
+## 2026-12-11 — Live link tested end to end; eval E55 campaign fix
+- **What:** full run against https://glowleaf-outreach-live.vercel.app: smoke, 58 evals (52/52 runnable, 6 sandbox-only skipped), negotiation matrix 30/30, real Gmail mock test (7 emails sent), load test (250 concurrent requests, 0 errors). E55 now uses the run's own campaign name (it had attached 1 test invitation per run to the real "Glow Serum Launch"; both removed, the real campaign's 3 invitations untouched). Test data cleaned from the live schema.
+- **Why:** the owner submitted the live link and asked for intense testing per the brief and the Atlassian testing types.
+- **How:** `evals/cases.ts` (E55), `docs/TESTING.md` (live results table).
 ## 2026-12-11 — Summary exactly per the brief; negotiation matrix; offline labeler fixes
 - **What:** (1) "Creator outreach summary" is exactly the brief's lines on every copy; on the live copy the manager's details (creator, campaign, price, negotiation step by step) follow in a second email, "Creator outreach: negotiation details". (2) `evals/negotiation.ts`: 30 realistic conversations (₹/Rs/INR/k/lakh/Hinglish fee formats, haggling, counters, lower asks, conditional yes, exclusivity, ad reuse, opt-outs, STOP, injection, emoji) with global checks (no email above max, agreed ≤ max, ≤ 1 counter, ≤ 1 clarification, [INV-…] subjects). (3) Offline labeler: a fee inside a question ("Would 11.5k be okay?") is an ask, not a yes; "fine"/"works" phrasings are a yes.
 - **Why:** running the evals against the live (submitted) link showed the summary carried extra text a strict grader would reject (E53); the owner asked for negotiation testing, which found the two labeler gaps (the live copy labels with the offline rules).
