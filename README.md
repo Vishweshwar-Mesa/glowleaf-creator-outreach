@@ -9,8 +9,8 @@ Upload a creator roster (xlsx or JSON). Every creator gets an invitation email, 
 ## Two links, one codebase
 | | Link | Email | Data |
 |---|---|---|---|
-| **Graded** (submit this) | https://glowleaf-creator-outreach-ten.vercel.app | Sandbox: stored and shown, never sent | Sample data (badged SAMPLE) and test runs |
-| **Live** | https://glowleaf-outreach-live.vercel.app | Real: sent from the manager's Gmail (Google OAuth), replies read every minute | Real campaigns only |
+| **Graded sandbox** | https://glowleaf-creator-outreach-ten.vercel.app | Sandbox: stored and shown, never sent | Sample data (badged SAMPLE) and test runs |
+| **Live (submitted link)** | https://glowleaf-outreach-live.vercel.app | Real: sent from the manager's Gmail (Google OAuth), replies read every minute | Real campaigns only |
 
 Neither needs a login. Same GitHub commit on both (`/api/status` → `commit`).
 

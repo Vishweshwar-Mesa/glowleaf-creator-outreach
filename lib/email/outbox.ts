@@ -3,7 +3,7 @@ import { Resend } from "resend";
 import { buildRaw, displayName, sendGmail } from "@/lib/google/gmail";
 import { getStore } from "@/lib/store";
 import { accessToken, getConnection } from "@/lib/services/gmail-connection";
-import { getConfig, LIMITS } from "@/lib/config";
+import { getConfig, LIMITS, limitsFor } from "@/lib/config";
 import { dayStartIso } from "@/lib/clock";
 import { withRetry } from "@/lib/retry";
 import { MANAGER_KINDS, type Store } from "@/lib/store/types";
@@ -121,8 +121,9 @@ export async function sendEmail(store: Store, req: OutboundRequest): Promise<Out
   if (existing) return { ok: true, email: existing, duplicate: true };
 
   const sentToday = await store.countEmailsSince(dayStartIso(req.now));
-  const cap = isManager ? LIMITS.DAILY_EMAIL_CEILING : LIMITS.DAILY_EMAIL_CEILING - LIMITS.MANAGER_EMAIL_RESERVE;
-  if (sentToday.total >= cap) return block(`daily email ceiling (${sentToday.total}/${LIMITS.DAILY_EMAIL_CEILING})`);
+  const ceiling = limitsFor(cfg).ceiling;
+  const cap = isManager ? ceiling : ceiling - LIMITS.MANAGER_EMAIL_RESERVE;
+  if (sentToday.total >= cap) return block(`daily email ceiling (${sentToday.total}/${ceiling})`);
 
   const email: Email = {
     id: randomUUID(),

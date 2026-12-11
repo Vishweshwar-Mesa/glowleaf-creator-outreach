@@ -160,3 +160,11 @@ describe("end-to-end on the memory store", () => {
     }
   });
 });
+
+describe("daily limits follow the email service", () => {
+  it("Gmail live copy: 80 warn / 100 max / 500 emails; Resend: 20 / 25 / 100", async () => {
+    const { limitsFor } = await import("@/lib/config");
+    expect(limitsFor({ EMAIL_PROVIDER: "gmail" })).toMatchObject({ warn: 80, max: 100, ceiling: 500 });
+    expect(limitsFor({ EMAIL_PROVIDER: "resend" })).toMatchObject({ warn: 20, max: 25, ceiling: 100 });
+  });
+});

@@ -82,7 +82,7 @@ export const NewCampaign = z.object({
   post_deadline: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "post_deadline must be YYYY-MM-DD"),
   manager_email: z.string().trim().toLowerCase().email(),
   budget_inr: z.number().int().positive().nullable().default(null),
-  creator_ids: z.array(z.string().uuid()).min(1).max(25),
+  creator_ids: z.array(z.string().uuid()).min(1).max(100), // the daily capacity check (limitsFor) enforces the real limit
 });
 export type NewCampaignInput = z.infer<typeof NewCampaign>;
 

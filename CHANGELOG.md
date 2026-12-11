@@ -3,6 +3,11 @@
 All changes, newest first. Each entry: **what** changed, **why**, **how**.
 
 
+
+## 2026-12-11 — Daily limits follow the email service; the live link is the submitted one
+- **What:** `limitsFor(cfg)`: Resend keeps 20/25 invitations and 100 emails a day; Gmail (the live copy) gets 80/100 invitations and 500 emails a day. Upload capacity, the outbox ceiling and `/api/status` all use it. README and SUBMISSION now name https://glowleaf-outreach-live.vercel.app as the submitted link.
+- **Why:** the owner submitted the live link, so graders' scripts hit the Gmail copy; its old 25/day refusal and 100-email ceiling (sized for Resend) could have rejected a grader's batch. Workspace Gmail allows ~2,000 emails a day.
+- **How:** `lib/config.ts`, `lib/services/upload.ts`, `lib/email/outbox.ts`, `lib/services/status.ts`; test in `tests/flow.test.ts`. 146 tests, local evals 58/58.
 ## 2026-12-11 — Upload roster inside New campaign
 - **What:** the New campaign drawer (Overview and Campaigns) has two tabs: "Choose from creator bank" and "Upload roster (.xlsx)". A successful upload opens the new campaign; a rejected or duplicate file shows why, in place.
 - **Why:** the owner wanted to upload a roster from the same place a campaign is started.

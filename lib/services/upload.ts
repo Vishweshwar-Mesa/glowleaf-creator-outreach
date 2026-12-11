@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { getConfig, LIMITS } from "@/lib/config";
+import { getConfig, limitsFor } from "@/lib/config";
 import { dayStartIso, now as clockNow } from "@/lib/clock";
 import { isReservedAddress, sendEmail } from "@/lib/email/outbox";
 import { M, T } from "@/lib/email/templates";
@@ -73,6 +73,7 @@ export async function processUpload(
   // domains); refusal above the max applies in live mode only. In sandbox nothing is sent: warn, never refuse.
   if (parsed.ok) {
     const live = getConfig().EMAIL_MODE === "live";
+    const lim = limitsFor(getConfig());
     const today = dayStartIso(now);
     const sample = new Set((await store.listCreators()).filter((c) => c.is_sample).map((c) => c.id));
     const counts = (email: string, ref: string | null) => !(ref && sample.has(ref)) && !(live && isReservedAddress(email));
@@ -80,13 +81,13 @@ export async function processUpload(
     const emailOf = new Map(parsed.creators.map((c) => [c.creator_id, c.email]));
     const incoming = input.sample ? 0 : parsed.invitations.filter((r) => counts(emailOf.get(r.creator_id) ?? "", null)).length;
     const total = already + incoming;
-    if (live && total > LIMITS.MAX_INVITATIONS_PER_DAY) {
+    if (live && total > lim.max) {
       base.errors = [
-        `Daily capacity exceeded: ${total} invitations today (limit ${LIMITS.MAX_INVITATIONS_PER_DAY}; the email provider allows 100 emails/day). Nothing was sent. Split the campaign across days.`,
+        `Daily capacity exceeded: ${total} invitations today (limit ${lim.max}; ${lim.provider}). Nothing was sent. Split the campaign across days.`,
       ];
-    } else if (total > LIMITS.WARN_INVITATIONS_PER_DAY) {
+    } else if (total > lim.warn) {
       base.warnings.push(
-        `High volume: ${total} invitations today (warning above ${LIMITS.WARN_INVITATIONS_PER_DAY}${live ? "" : `; in live mode more than ${LIMITS.MAX_INVITATIONS_PER_DAY} would be refused`}).`,
+        `High volume: ${total} invitations today (warning above ${lim.warn}${live ? "" : `; in live mode more than ${lim.max} would be refused`}).`,
       );
     }
   }

@@ -32,3 +32,4 @@ Each guardrail must exist in code **and** have a test or eval. "Verified" is fil
 - **2026-12-02:** G-j amended (ADR 0013): refusal above 25/day applies in live mode, counting only invitations that are really emailed; sandbox warns. Tests: `tests/flow.test.ts` (sandbox and live), eval E48/E49.
 - **2026-12-02:** G-m added for the live copy (ADR 0014). The live schema is readable only by the service role (anon key → "permission denied for schema live", checked against production).
 - **2026-12-02:** login gate removed at the owner's request (OAuth is only for sending/reading email). G-m now guards which Gmail can be connected; anyone with the live link can view it.
+- **2026-12-11:** G-j limits now follow the sending service (`limitsFor`): Resend 20 warn / 25 max invitations, 100 emails a day; Gmail (live copy, the submitted link) 80 / 100 invitations, 500 emails a day (Workspace Gmail allows ~2,000).

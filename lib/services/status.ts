@@ -1,5 +1,5 @@
 import { gatewayAvailable } from "@/lib/labeler/gateway";
-import { getConfig, LIMITS } from "@/lib/config";
+import { getConfig, LIMITS, limitsFor } from "@/lib/config";
 import { dayStartIso, now as clockNow } from "@/lib/clock";
 import type { Store } from "@/lib/store/types";
 import { FINAL_STATUSES, isFinal } from "@/lib/types";
@@ -47,10 +47,10 @@ export async function buildStatus(store: Store) {
     },
     today: {
       invitations: invitations.filter((i) => i.created_at >= today).length,
-      invitations_warn_above: LIMITS.WARN_INVITATIONS_PER_DAY,
-      invitations_max: LIMITS.MAX_INVITATIONS_PER_DAY,
+      invitations_warn_above: limitsFor(cfg).warn,
+      invitations_max: limitsFor(cfg).max,
       emails: emailsToday.total,
-      email_ceiling: LIMITS.DAILY_EMAIL_CEILING,
+      email_ceiling: limitsFor(cfg).ceiling,
     },
     cost: { today_inr: cost.spend_today_inr, month_inr: cost.spend_month_inr, alert: cost.alert, killed: cost.killed },
     counts,

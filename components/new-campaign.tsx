@@ -15,7 +15,6 @@ export interface BankCreator {
   campaigns: { campaign_id: string | null; campaign: string; invite_id: string; status: string; agreed_fee: number | null }[];
 }
 
-const MAX = 25; // daily invitation limit (Resend free tier: 100 emails/day)
 
 /**
  * New campaign (or add creators to an existing one). Builds the same roster an Excel upload would and goes
@@ -24,6 +23,9 @@ const MAX = 25; // daily invitation limit (Resend free tier: 100 emails/day)
 export function NewCampaign({ onClose, preset, existing }: { onClose: () => void; preset?: string[]; existing?: { id: string; name: string; product: string; deliverables: string; post_deadline: string; manager_email: string; budget_inr: number | null } }) {
   const router = useRouter();
   const { data } = usePoll<{ creators: BankCreator[] }>("/api/creators", 60000);
+  // Daily invitation limit of the service that sends (Gmail live copy: 100; Resend/sandbox: 25).
+  const { data: conn } = usePoll<{ email_provider: string }>("/api/connections", 300000);
+  const MAX = conn?.email_provider === "gmail" ? 100 : 25;
   const [form, setForm] = useState({
     name: existing?.name ?? "",
     product: existing?.product ?? "",
@@ -93,7 +95,7 @@ export function NewCampaign({ onClose, preset, existing }: { onClose: () => void
           <div className="text-sm">
             <span className="font-medium">{picked.size}</span> selected
             {picked.size > 0 && <span className="text-muted-foreground"> · fees {inr(low)} to {inr(high)}</span>}
-            {picked.size > 20 && <span className="text-muted-foreground"> · above 20 a day, follow-ups may slip</span>}
+            {picked.size > MAX * 0.8 && <span className="text-muted-foreground"> · near today&apos;s limit of {MAX}</span>}
           </div>
           <Button className="ml-auto" disabled={busy || !picked.size || !form.name || !form.post_deadline || !form.manager_email} onClick={submit}>
             {busy ? "Sending invitations…" : `Send ${picked.size || ""} invitation${picked.size === 1 ? "" : "s"}`}

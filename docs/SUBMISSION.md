@@ -2,7 +2,7 @@
 
 | Item | Marks | Link / evidence | Status |
 |---|---|---|---|
-| A. Link opens | 10 | https://glowleaf-creator-outreach-ten.vercel.app (no login) | ✅ 200 on every page |
+| A. Link opens | 10 | **Submitted:** https://glowleaf-outreach-live.vercel.app (no login; real Gmail). Sandbox twin: https://glowleaf-creator-outreach-ten.vercel.app | ✅ 200 on every page |
 | B. Case tests pass | 20 | `docs/API.md`: upload .xlsx/JSON, replies, summary; tolerant of other field names and headers | ✅ 58/58 evals (graded production) |
 | C. Output as expected | 15 | `GET /api/summary` lines `INV-001 \| CONFIRMED \| 12000`; `ESCALATION [INV-xxx]`; `Creator outreach summary` | ✅ |
 | D. Exceptions as expected | 15 | Incomplete file → 422 + manager told, nothing sent; bad input → 4xx, never 5xx | ✅ E15-E18, E44-E47, E57 |
@@ -10,7 +10,7 @@
 | F. GitHub repository | 10 | https://github.com/Vishweshwar-Mesa/glowleaf-creator-outreach (public) | ✅ |
 | G. Vercel deployment | 10 | https://glowleaf-creator-outreach-ten.vercel.app; `/api/status` → `commit` equals the repo's HEAD | ✅ |
 
-**Submit only the graded production URL above** for the live app and for Vercel. The live copy (https://glowleaf-outreach-live.vercel.app) sends real email from the manager's Gmail; it is for real use, not for the graders' script. Per-deployment URLs (`…-<hash>-vishu-mesa.vercel.app`) redirect to a Vercel login and would score 0, unless Deployment Protection is turned off.
+**Submitted link: https://glowleaf-outreach-live.vercel.app.** It runs the same commit as the repo and the sandbox twin, sends real email from the manager's Gmail (test addresses on example.com/.test are stored, never sent), and allows 100 invitations / 500 emails a day. Its summary email starts with the brief's exact lines. Per-deployment URLs (`…-<hash>-vishu-mesa.vercel.app`) redirect to a Vercel login: never submit those. Per-deployment URLs (`…-<hash>-vishu-mesa.vercel.app`) redirect to a Vercel login and would score 0, unless Deployment Protection is turned off.
 
 ## Before submitting
 1. `curl https://glowleaf-creator-outreach-ten.vercel.app/api/status` → `commit` equals `git rev-parse HEAD` and `origin/main`.
