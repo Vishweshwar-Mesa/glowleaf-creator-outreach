@@ -2,6 +2,11 @@
 
 All changes, newest first. Each entry: **what** changed, **why**, **how**.
 
+
+## 2026-12-11 — Upload roster inside New campaign
+- **What:** the New campaign drawer (Overview and Campaigns) has two tabs: "Choose from creator bank" and "Upload roster (.xlsx)". A successful upload opens the new campaign; a rejected or duplicate file shows why, in place.
+- **Why:** the owner wanted to upload a roster from the same place a campaign is started.
+- **How:** `components/new-campaign.tsx` (mode tabs, footer only on the bank tab), `components/upload-card.tsx` (`onDone(status)`). Checked end to end on a local production build (template upload → campaign page). 145 tests.
 ## 2026-12-02 — Demo video in the repo
 - **What:** `docs/demo/glowleaf-demo.mp4` (54 s, 2.1 MB, recorded on the graded Vercel link, voiceover + burned-in subtitles) and `docs/demo/glowleaf-demo.srt`; the scripts that made it in `scripts/demo-video/` (narration, Playwright recorder, subtitle renderer, demo rosters); README and SUBMISSION link it and the public Google Drive copy.
 - **Why:** the owner wants the video alongside the code on GitHub, under 10 MB, covering every brief function in about a minute.

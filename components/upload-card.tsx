@@ -14,7 +14,7 @@ interface Result {
   error?: string;
 }
 
-export function UploadCard({ onDone }: { onDone: () => void }) {
+export function UploadCard({ onDone }: { onDone: (status: number) => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ status: number; body: Result } | null>(null);
@@ -28,7 +28,7 @@ export function UploadCard({ onDone }: { onDone: () => void }) {
     try {
       const r = await fetch("/api/upload", { method: "POST", body: fd });
       setResult({ status: r.status, body: await r.json() });
-      onDone();
+      onDone(r.status);
     } catch (e) {
       setResult({ status: 0, body: { error: String(e) } });
     } finally {

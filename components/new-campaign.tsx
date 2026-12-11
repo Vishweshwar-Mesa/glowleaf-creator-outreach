@@ -1,7 +1,8 @@
 "use client";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Search } from "lucide-react";
+import { AlertTriangle, FileUp, Search, Users } from "lucide-react";
+import { UploadCard } from "./upload-card";
 import { Drawer, Field, inputCls } from "./ui/drawer";
 import { Button } from "./ui/button";
 import { usePoll } from "./use-poll";
@@ -36,6 +37,14 @@ export function NewCampaign({ onClose, preset, existing }: { onClose: () => void
   const [niche, setNiche] = useState("All");
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
+  // Two ways to start a campaign: pick creators from the bank, or upload the Excel roster.
+  const [mode, setMode] = useState<"bank" | "upload">("bank");
+  const afterUpload = async (status: number) => {
+    if (status !== 201) return; // the card shows what was wrong (or that it was a duplicate)
+    const j = await fetch("/api/campaigns").then((r) => r.json()).catch(() => null);
+    const newest = j?.campaigns?.[0];
+    if (newest) setTimeout(() => { onClose(); router.push(`/campaigns/${newest.id}`); }, 1500);
+  };
 
   const creators = useMemo(() => data?.creators ?? [], [data]);
   const inThis = (c: BankCreator) => !!existing && c.campaigns.some((x) => x.campaign_id === existing.id);
@@ -76,9 +85,10 @@ export function NewCampaign({ onClose, preset, existing }: { onClose: () => void
     <Drawer
       wide
       title={existing ? `Add creators to ${existing.name}` : "New campaign"}
-      subtitle="Each creator is emailed their standard fee. Negotiation stays within their approved max."
+      subtitle="Pick creators from the bank or upload the Excel roster. Each creator is emailed their standard fee; negotiation stays within their approved max."
       onClose={onClose}
       footer={
+        mode === "upload" ? undefined : (
         <div className="flex flex-wrap items-center gap-3">
           <div className="text-sm">
             <span className="font-medium">{picked.size}</span> selected
@@ -89,10 +99,28 @@ export function NewCampaign({ onClose, preset, existing }: { onClose: () => void
             {busy ? "Sending invitations…" : `Send ${picked.size || ""} invitation${picked.size === 1 ? "" : "s"}`}
           </Button>
         </div>
+        )
       }
     >
       <div className="flex flex-col gap-5">
         {!existing && (
+          <div role="tablist" aria-label="How to add creators" className="inline-flex w-fit rounded-full border border-border bg-background p-0.5">
+            {([["bank", "Choose from creator bank", Users], ["upload", "Upload roster (.xlsx)", FileUp]] as const).map(([k, label, Icon]) => (
+              <button key={k} role="tab" aria-selected={mode === k} onClick={() => setMode(k)} className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-muted-foreground", mode === k && "bg-primary text-primary-foreground")}>
+                <Icon className="size-3.5" aria-hidden /> {label}
+              </button>
+            ))}
+          </div>
+        )}
+        {mode === "upload" && !existing && (
+          <div className="flex flex-col gap-3">
+            <p className="text-sm text-muted-foreground">
+              Upload the Excel roster with a <span className="font-mono">Creators</span> sheet and an <span className="font-mono">Invitations</span> sheet. Each campaign name in it becomes a campaign, every creator joins the bank, and invitations go out at once. An incomplete file sends nothing and tells the manager what is wrong.
+            </p>
+            <UploadCard onDone={afterUpload} />
+          </div>
+        )}
+        {mode === "bank" && !existing && (
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Campaign name"><input className={inputCls} value={form.name} onChange={set("name")} placeholder="Monsoon SPF 50 launch" /></Field>
             <Field label="Product"><input className={inputCls} value={form.product} onChange={set("product")} placeholder="Daily Defence SPF 50" /></Field>
@@ -107,6 +135,7 @@ export function NewCampaign({ onClose, preset, existing }: { onClose: () => void
           </div>
         )}
 
+        {mode === "bank" && (
         <div>
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <h3 className="font-display text-base font-semibold">Choose creators</h3>
@@ -144,6 +173,7 @@ export function NewCampaign({ onClose, preset, existing }: { onClose: () => void
             {!shown.length && <li className="px-3 py-6 text-center text-sm text-muted-foreground">{creators.length ? "No creator matches." : "The creator bank is empty. Add creators first."}</li>}
           </ul>
         </div>
+        )}
 
         {errors.length > 0 && (
           <div role="alert" className="rounded-xl border border-border bg-muted/50 p-3 text-sm">

@@ -28,9 +28,9 @@ Statuses: **Invited**, **Negotiating** (counter, proposal or clarification out),
 ## Campaigns (`/campaigns`)
 - **Filter tabs:** All, Collecting replies, Needs your decision, Locked.
 - **Table:** each campaign with its phase, status bar, confirmed count, committed fees (and budget), post-by date. Click a name to open it.
-- **New campaign:** name, product, deliverables, post-by date, manager email, optional budget; then tick creators from the bank (search and niche filter; opted-out creators can't be picked; up to 25 a day). The footer shows the fee range (all at standard → all at max). **Send invitations** emails each creator at once and opens the campaign.
+- **New campaign** (also on the Overview page) has two tabs. **Choose from creator bank:** name, product, deliverables, post-by date, manager email, optional budget; then tick creators from the bank (search and niche filter; opted-out creators can't be picked; up to 25 a day). The footer shows the fee range (all at standard → all at max). **Send invitations** emails each creator at once and opens the campaign.
   - Put exclusivity or paid-ad usage in the deliverables if the campaign includes them; otherwise such asks come to you.
-- **Upload roster:** the Excel template (Creators + Invitations sheets). Each campaign name becomes, or joins, a campaign; every creator is added to the bank. An incomplete file sends nothing to creators and emails the manager what is wrong. Uploading the same file twice does nothing the second time.
+- **Upload roster** (a button here, and a tab inside New campaign): the Excel template (Creators + Invitations sheets); after a successful upload from New campaign, the new campaign opens. Each campaign name becomes, or joins, a campaign; every creator is added to the bank. An incomplete file sends nothing to creators and emails the manager what is wrong. Uploading the same file twice does nothing the second time.
 
 ## A campaign (`/campaigns/<id>`)
 - **Header:** product, deliverables, post-by date, manager email, the ring (share resolved, by outcome), confirmed count and committed fees against the budget, and how long until the summary.
