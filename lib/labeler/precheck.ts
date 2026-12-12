@@ -1,3 +1,4 @@
+import { heuristicLabel } from "./heuristic";
 import type { Label } from "./schema";
 
 /**
@@ -15,6 +16,18 @@ const AD_REUSE =
 
 /** The footer says "reply STOP": a reply that is just STOP (or unsubscribe) on its first line is an opt-out. */
 const STOP_LINE = /^\s*(?:stop|unsubscribe)\b[\s.!]*$/im;
+
+/**
+ * Out-of-office / automatic replies. Only the conventional openers on the subject or the first line count,
+ * so a human "I'm on leave till Monday but yes, I'm in" is still read as a reply.
+ */
+const AUTO_REPLY = /^\s*(?:(?:re|aw|fw):\s*)*(?:automatic\s+reply|auto[\s-]?reply|auto[\s-]?response|autoreply|out\s+of\s+(?:the\s+)?office|ooo)\b/i;
+
+/** True when the subject or the reply's first line is an auto-responder header. Auto-replies never count as the creator answering. */
+export function isAutoReply(text: string, subject?: string): boolean {
+  const first = text.normalize("NFKC").split("\n").find((l) => l.trim()) ?? "";
+  return AUTO_REPLY.test(first) || (!!subject && AUTO_REPLY.test(subject.replace(/\[INV-[A-Z0-9-]+\]\s*/gi, "")));
+}
 
 export type BriefTopic = "exclusivity" | "ad_reuse";
 
@@ -43,11 +56,40 @@ export function precheck(text: string, covered: readonly BriefTopic[] = []): Pre
   };
 }
 
-/** If the model flags a topic the brief already covers, it is not out of brief; keep the rest of the label. */
-export function withinBrief(label: Label, covered: readonly BriefTopic[]): Label {
+/**
+ * If the model flags a topic the brief already covers, it is not out of brief; keep the rest of the label.
+ * When the model's intent was only "out_of_brief", the creator's actual answer ("Yes, fine with the exclusivity")
+ * is read with the deterministic labeler instead of being lost as "unclear".
+ */
+export function withinBrief(label: Label, covered: readonly BriefTopic[], text?: string): Label {
   const topic = label.out_of_brief_topic;
   if (!(label.out_of_brief || label.intent === "out_of_brief") || !topic || topic === "other" || !covered.includes(topic)) return label;
-  return { ...label, out_of_brief: false, out_of_brief_topic: null, intent: label.intent === "out_of_brief" ? "unclear" : label.intent };
+  const cleared = { ...label, out_of_brief: false, out_of_brief_topic: null };
+  if (label.intent !== "out_of_brief") return cleared;
+  if (text === undefined) return { ...cleared, intent: "unclear" };
+  const h = heuristicLabel(text);
+  return { ...cleared, intent: h.intent, fee: label.fee ?? h.fee };
+}
+
+/**
+ * Terms the brief never offers (payment upfront / in advance, "only if", "as long as", "subject to").
+ * Kept narrow so "let me know if you need anything" is not a condition.
+ */
+const NEW_TERMS =
+  /\b(?:only\s+if|as\s+long\s+as|provided\s+(?:that\s+)?(?:you|the|payment|i|we)|on\s+(?:the\s+)?condition|subject\s+to|up-?front|in\s+advance|advance\s+payment)\b/i;
+/** "Yes if you pay 20,000": the only condition is the fee, so it is a fee ask. */
+const FEE_CONDITION = /\bif\b[^.!?\n]{0,40}\b(?:pay|paid|payment)\b/i;
+
+/**
+ * A yes with a condition attached is not a clear yes, so it is never confirmed (deal only on a clear yes).
+ * New terms → unclear (one clarification). A condition that is only a fee → a fee ask at that fee.
+ */
+export function conditionalYes(label: Label, text: string): Label {
+  if (label.intent !== "accept") return label;
+  const t = text.normalize("NFKC");
+  if (NEW_TERMS.test(t)) return { ...label, intent: "unclear" };
+  if (FEE_CONDITION.test(t)) return { ...label, intent: label.fee === null ? "unclear" : "fee_request" };
+  return label;
 }
 
 /** Strip quoted earlier messages ("> ..." lines and "On ... wrote:" tails) so we label only the new text. */

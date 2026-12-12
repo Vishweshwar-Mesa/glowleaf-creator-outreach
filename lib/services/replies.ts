@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { now as clockNow } from "@/lib/clock";
 import { decide } from "@/lib/engine/rules";
-import { precheck, stripQuoted, topicsIn, withinBrief } from "@/lib/labeler/precheck";
+import { conditionalYes, isAutoReply, precheck, stripQuoted, topicsIn, withinBrief } from "@/lib/labeler/precheck";
 import type { Label } from "@/lib/labeler/schema";
 import type { Store } from "@/lib/store/types";
 import type { Invitation } from "@/lib/types";
@@ -62,6 +62,13 @@ export async function handleReply(store: Store, input: ReplyInput, opts: { sleep
     return { httpStatus: 200, duplicate: r.duplicate, invite_id: inv.invite_id, status: inv.status, decision: `ignored:${inv.status}` };
   }
 
+  // Out-of-office / auto-replies are logged only: not the creator answering, so no label, no email,
+  // and last_inbound_at is untouched (the reminder clock keeps running).
+  if (isAutoReply(text, input.subject)) {
+    const r = await store.insertReply({ id: randomUUID(), dedupe_key: dedupe, invitation_id: inv.id, invite_id: inv.invite_id, from: from ?? null, body: text, label: null, labeler: "precheck", decision: "ignored:auto_reply", created_at: now.toISOString() });
+    return { httpStatus: 200, duplicate: r.duplicate, invite_id: inv.invite_id, status: inv.status, decision: "ignored:auto_reply" };
+  }
+
   // Claim the reply first (idempotency) so a retried POST cannot double-act.
   const claim = await store.insertReply({ id: randomUUID(), dedupe_key: dedupe, invitation_id: inv.id, invite_id: inv.invite_id, from: from ?? null, body: text, label: null, labeler: "pending", decision: "pending", created_at: now.toISOString() });
   if (claim.duplicate) {
@@ -85,7 +92,7 @@ export async function handleReply(store: Store, input: ReplyInput, opts: { sleep
     // 2) LLM labels (G-b). Invalid or failed → escalate.
     const r = await labelReply(store, text, { invitation_id: inv.id, manager_email: inv.manager_email, now }, opts);
     labeler = r.labeler;
-    if (r.ok) label = withinBrief(r.label, covered);
+    if (r.ok) label = conditionalYes(withinBrief(r.label, covered, text), text);
     else escalateReason = r.error === "ai_killed" ? "ai_killed" : r.error === "labeler_failed" ? "labeler_failed" : "labeler_invalid";
   }
 

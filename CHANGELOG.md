@@ -7,6 +7,10 @@ All changes, newest first. Each entry: **what** changed, **why**, **how**.
 
 
 
+## 2026-12-12 — Eval fixes from the Gemini review; auto-replies and conditional yes; real AI on the live link
+- **What:** (1) Eval type labels fixed (E03 boundary high, E10 deep invalid, E22 deep invalid, E24 deep valid; E30 assertion text). (2) Seven new evals E59–E65: noisy emoji yes, yes with new terms (payment upfront), injection plus exclusivity, out-of-office auto-reply, angry opt-out, ask ₹1 above standard, fee range in USD. (3) Code fixes the new cases found: an out-of-office / automatic reply is logged only (no label, no email, the reminder clock keeps running), and a yes with new terms is clarified instead of confirmed (a yes whose only condition is a fee stays a fee ask, E32). (4) With a Gemini key now on the live project, E24 failed: the model flagged exclusivity that the brief already covers and the creator's yes was lost; a covered topic now re-reads the reply with the deterministic labeler. (5) `evals/REVIEW.md` (Gemini's maker-checker review) committed, triage in `evals/README.md`.
+- **Why:** the owner asked to apply the review's corrections and to rerun the Atlassian test battery with the real AI on the submitted live link.
+- **How:** `lib/labeler/precheck.ts` (`isAutoReply`, `conditionalYes`, `withinBrief(label, covered, text)`), `lib/services/replies.ts`, `evals/cases.ts`, `evals/README.md`, `docs/GUARDRAILS.md` (G-n), tests in `tests/labeler.test.ts`. 157 tests; local evals 65/65.
 ## 2026-12-11 — Live link tested end to end; eval E55 campaign fix
 - **What:** full run against https://glowleaf-outreach-live.vercel.app: smoke, 58 evals (52/52 runnable, 6 sandbox-only skipped), negotiation matrix 30/30, real Gmail mock test (7 emails sent), load test (250 concurrent requests, 0 errors). E55 now uses the run's own campaign name (it had attached 1 test invitation per run to the real "Glow Serum Launch"; both removed, the real campaign's 3 invitations untouched). Test data cleaned from the live schema.
 - **Why:** the owner submitted the live link and asked for intense testing per the brief and the Atlassian testing types.

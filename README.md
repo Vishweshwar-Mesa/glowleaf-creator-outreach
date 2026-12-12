@@ -45,4 +45,4 @@ Full reference: `docs/API.md` (campaigns, creators, overview, cost, Gmail connec
 
 Docs: `docs/ARCHITECTURE.md`, `docs/GUARDRAILS.md`, `docs/DEPLOYMENT.md`, `docs/RUNBOOK.md`, `docs/COST.md`, `docs/decisions/` (ADRs 0001-0014).
 
-Tests: 145 unit/integration tests and 58 end-to-end evals (`docs/TESTING.md`).
+Tests: 157 unit/integration tests and 65 end-to-end evals (`docs/TESTING.md`).

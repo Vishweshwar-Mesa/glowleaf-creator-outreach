@@ -28,4 +28,4 @@
    - "Please stop emailing me" → Declined, never emailed again.
 5. **Summary (30 s):** the "Creator outreach summary" email with `INV-001 | CONFIRMED | 12000` lines; reminders and no-response run on a 1-minute timer.
 6. **Why it's safe (40 s):** the AI only labels replies and never sees fees; code decides; the outbox blocks any email naming a fee above max; corrections teach the labeler and halt automation above 20 %.
-7. **Engineering (20 s):** 58 automated evals, GitHub → Vercel, same commit live.
+7. **Engineering (20 s):** 65 automated evals, GitHub → Vercel, same commit live.

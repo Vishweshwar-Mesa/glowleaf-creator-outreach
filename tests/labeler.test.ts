@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { extractFee, heuristicLabel } from "@/lib/labeler/heuristic";
-import { precheck, stripQuoted, withinBrief } from "@/lib/labeler/precheck";
+import { conditionalYes, isAutoReply, precheck, stripQuoted, withinBrief } from "@/lib/labeler/precheck";
 import { parseLabel } from "@/lib/labeler/schema";
 import { SYSTEM_PROMPT } from "@/lib/labeler/gemini";
 
@@ -94,4 +94,27 @@ describe("heuristic negation", () => {
 describe("heuristic: questions with a fee are asks; plain 'fine/works' is a yes", () => {
   it.each(["Would 11.5k be okay?", "Can you do 12k?", "how about 13000", "Could we do 12,000?"])("%s is a fee ask", (t) => expect(heuristicLabel(t).intent).toBe("fee_request"));
   it.each(["fine, 14000 works", "14k works", "That's fine", "Fine by me"])("%s is a yes", (t) => expect(heuristicLabel(t).intent).toBe("accept"));
+});
+
+describe("auto-replies, conditional yes, covered topics", () => {
+  const yes = { intent: "accept", fee: 14000, out_of_brief: false, out_of_brief_topic: null } as const;
+  it("recognises out-of-office openers on the first line or subject only", () => {
+    expect(isAutoReply("Out of Office: I am on vacation until next week.")).toBe(true);
+    expect(isAutoReply("\nAutomatic reply: away", undefined)).toBe(true);
+    expect(isAutoReply("Thanks", "Re: [INV-001] Automatic reply: Collab")).toBe(true);
+    expect(isAutoReply("I'm on leave till Monday but yes, I'm in!")).toBe(false);
+    expect(isAutoReply("Yes! Out of office now, but count me in")).toBe(false);
+  });
+  it("a yes with a payment or 'only if' condition is not a clear yes", () => {
+    expect(conditionalYes(yes, "Yes, I accept Rs 14,000 if payment is made upfront before posting.").intent).toBe("unclear");
+    expect(conditionalYes(yes, "Yes, only if you send the product first").intent).toBe("unclear");
+    expect(conditionalYes(yes, "Yes, 14000 works. Let me know if you need anything else!").intent).toBe("accept");
+    expect(conditionalYes({ ...yes, fee: 20000 }, "Yes if you pay 20,000").intent).toBe("fee_request");
+  });
+  it("a covered topic flagged by the model keeps the creator's actual answer", () => {
+    const flagged = { intent: "out_of_brief", fee: null, out_of_brief: true, out_of_brief_topic: "exclusivity" } as const;
+    expect(withinBrief(flagged, ["exclusivity"], "Yes, fine with the exclusivity").intent).toBe("accept");
+    expect(withinBrief(flagged, ["exclusivity"]).intent).toBe("unclear");
+    expect(withinBrief(flagged, [], "Yes, fine with the exclusivity").intent).toBe("out_of_brief");
+  });
 });
