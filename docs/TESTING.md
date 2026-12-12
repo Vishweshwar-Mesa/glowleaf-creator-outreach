@@ -19,6 +19,15 @@ CI (`.github/workflows/ci.yml`) runs lint, typecheck, unit tests and the local e
 ## How graders' scripts can drive it
 See `docs/API.md`. Minimal run: `POST /api/upload` (the .xlsx), then `POST /api/replies` per creator, then `GET /api/summary?upload_id=…&format=text`.
 
+## Live link rerun with the real AI (2026-12-12, commit dd76a09)
+| Type (Atlassian) | Result |
+|---|---|
+| Functional + end-to-end (65 evals) | 59/59 runnable pass; 6 sandbox-only skipped; 0 critical, 0 high failures |
+| Negotiation matrix | 30/30 |
+| Real AI labeler | GEMINI_API_KEY added to the live project. The first run (commit fc169e1) used Gemini for 19 replies and found one failure, E24 (a covered topic lost the creator's yes), now fixed. Then the free key's daily quota ran out (Gemini 429), and later replies fell back to the offline labeler as designed (ADR 0009) |
+
+Test data removed afterwards; the real "Glow Serum Launch", 3 sample campaigns and the Gmail mock test kept.
+
 ## Live link run (2026-12-11, https://glowleaf-outreach-live.vercel.app, commit 5e878a9)
 | Type (Atlassian) | Result |
 |---|---|

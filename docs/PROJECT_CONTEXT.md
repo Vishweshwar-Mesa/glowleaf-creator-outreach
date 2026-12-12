@@ -4,7 +4,7 @@
 
 ## Session handoff
 - **Current state:** see the latest entry in `CHANGELOG.md`; this block is updated in the same commit.
-- **Last change:** Gemini maker-checker review applied: eval labels fixed, evals E59–E65 added, auto-replies ignored and conditional yes clarified (G-n), covered-topic fix for the real Gemini labeler; GEMINI_API_KEY added to the live project (2026-12-12).
+- **Last change:** Gemini maker-checker review applied: eval labels fixed, evals E59–E65 added, auto-replies ignored and conditional yes clarified (G-n), covered-topic fix for the real Gemini labeler; GEMINI_API_KEY added to the live project (2026-12-12). Live rerun on dd76a09: evals 59/59 runnable, negotiation 30/30; the free Gemini key ran out of daily quota after 19 replies, then the offline labeler took over.
 - **Next step (owner):** submit the form (graded link, repo, Drive video link; see docs/SUBMISSION.md). Optional: remove GOOGLE_CLIENT_ID/SECRET from the graded Vercel project; send a fresh live test roster to check the spam fixes; re-record the voiceover in your own voice (rubric).
 - **Two copies:** graded `glowleaf-creator-outreach` (sandbox, open, schema public) and live `glowleaf-outreach-live` (Gmail, no login, schema live). LIVE_TICK_SECRET is in `.env.local`.
 - **Deploy facts:** Vercel team `vishu-mesa`, project `glowleaf-creator-outreach`. The local `.env.local` (gitignored) holds TICK_SECRET for evals. Deployment protection covers per-deployment URLs; the production alias is public.
